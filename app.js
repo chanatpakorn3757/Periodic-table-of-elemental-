@@ -377,7 +377,7 @@ function drawBohrAtom(canvas, Z, shells, color, angle) {
 }
 
 // ==========================================
-// 4. ตารางธาตุ 118 ตัว (TABLE VIEW LOGIC)
+// 4. ตารางธาตุ 118 ตัว (TABLE VIEW LOGIC + หมู่ 1A-8A)
 // ==========================================
 const filterBar = document.getElementById('filterBar');
 const periodicGrid = document.getElementById('periodicGrid');
@@ -389,6 +389,7 @@ const heatmapLegend = document.getElementById('heatmapLegend');
 
 let currentMode = 'category';
 let currentFilter = 'all';
+let currentGroupFilter = null;
 let currentTemp = 25;
 let savedNotes = JSON.parse(localStorage.getItem('seiko_element_notes') || '{}');
 
@@ -406,11 +407,59 @@ Object.entries(categories).forEach(([key, info]) => {
   filterBar.appendChild(btn);
 });
 
+// สร้างหัวตารางระบุหมู่ 1A - 8A (Row 1)
+const groupHeadersData = [
+  { col: 1,  a: '1A', iupac: '1',  isMain: true },
+  { col: 2,  a: '2A', iupac: '2',  isMain: true },
+  { col: 3,  a: '3B', iupac: '3',  isMain: false },
+  { col: 4,  a: '4B', iupac: '4',  isMain: false },
+  { col: 5,  a: '5B', iupac: '5',  isMain: false },
+  { col: 6,  a: '6B', iupac: '6',  isMain: false },
+  { col: 7,  a: '7B', iupac: '7',  isMain: false },
+  { col: 8,  a: '8B', iupac: '8',  isMain: false },
+  { col: 9,  a: '8B', iupac: '9',  isMain: false },
+  { col: 10, a: '8B', iupac: '10', isMain: false },
+  { col: 11, a: '1B', iupac: '11', isMain: false },
+  { col: 12, a: '2B', iupac: '12', isMain: false },
+  { col: 13, a: '3A', iupac: '13', isMain: true },
+  { col: 14, a: '4A', iupac: '14', isMain: true },
+  { col: 15, a: '5A', iupac: '15', isMain: true },
+  { col: 16, a: '6A', iupac: '16', isMain: true },
+  { col: 17, a: '7A', iupac: '17', isMain: true },
+  { col: 18, a: '8A', iupac: '18', isMain: true }
+];
+
+const groupHeaderEls = [];
+groupHeadersData.forEach(g => {
+  const gh = document.createElement('div');
+  gh.className = 'group-header' + (g.isMain ? ' main-group' : '');
+  gh.style.gridColumn = g.col;
+  gh.style.gridRow = 1;
+  gh.title = `แตะเพื่อกรองเฉพาะหมู่ ${g.a} (หมู่ ${g.iupac})`;
+  gh.innerHTML = `<span class="g-a">${g.a}</span><span class="g-iupac">${g.iupac}</span>`;
+
+  gh.addEventListener('click', () => {
+    playSynthSound('pop', 480);
+    if (currentGroupFilter === g.col) {
+      currentGroupFilter = null;
+      gh.classList.remove('active-group');
+    } else {
+      groupHeaderEls.forEach(el => el.classList.remove('active-group'));
+      currentGroupFilter = g.col;
+      gh.classList.add('active-group');
+    }
+    refreshTableVisuals();
+  });
+
+  periodicGrid.appendChild(gh);
+  groupHeaderEls.push(gh);
+});
+
 const addPlaceholder = (col, row, text) => {
   const div = document.createElement('div');
   div.className = 'series-label';
   div.style.gridColumn = col;
-  div.style.gridRow = row;
+  div.style.gridRow = row + 1;
   div.textContent = text;
   periodicGrid.appendChild(div);
 };
@@ -425,7 +474,7 @@ elementsData.forEach((el, idx) => {
   const cell = document.createElement('div');
   cell.className = 'el-cell' + (savedNotes[num] ? ' has-note' : '');
   cell.style.gridColumn = col;
-  cell.style.gridRow = row;
+  cell.style.gridRow = row + 1;
   cell.style.setProperty('--el-color', `var(${varName})`);
   cell.innerHTML = `
     <span class="note-dot"></span>
@@ -473,17 +522,18 @@ document.querySelectorAll('.preset-chip[data-t]').forEach(btn => {
 function refreshTableVisuals() {
   const q = searchInput.value.trim().toLowerCase();
   cellElements.forEach(({ cell, el }) => {
-    const [num, sym, en, th, , cat] = el;
+    const [num, sym, en, th, , cat, col, row] = el;
     const props = getProps(num, cat);
     const subEl = cell.querySelector('.el-name');
 
     const matchCat = currentMode !== 'category' || currentFilter === 'all' || cat === currentFilter;
+    const matchGroup = !currentGroupFilter || (col === currentGroupFilter && row <= 7);
     const matchSearch = !q ||
       String(num) === q ||
       sym.toLowerCase().includes(q) ||
       en.toLowerCase().includes(q) ||
       th.includes(q);
-    cell.classList.toggle('dimmed', !(matchCat && matchSearch));
+    cell.classList.toggle('dimmed', !(matchCat && matchGroup && matchSearch));
 
     if (currentMode === 'category') {
       const varName = categories[cat]?.varName || '--accent';
@@ -742,7 +792,7 @@ modalBackdrop.addEventListener('click', (e) => {
 });
 
 // =========================================================================
-// 5. DYNAMIC SANDBOX ENGINE (ล็อคลำดับธาตุตามสูตรจริง 100%)
+// 5. DYNAMIC SANDBOX ENGINE (ล็อคลำดับธาตุตามสูตรจริง + ลงท้าย -ide ครบทุกตัว)
 // =========================================================================
 const MAX_ATOMS_PER_MOLECULE = 10;
 
@@ -760,17 +810,33 @@ const thaiPrefixes = {
 };
 
 const anionThaiNames = {
-  'O': 'ออกไซด์',
-  'F': 'ฟลูออไรด์',
+  'H':  'ไฮไดรด์',
+  'B':  'โบไรด์',
+  'C':  'คาร์ไบด์',
+  'Si': 'ซิลิไซด์',
+  'Ge': 'เจอร์มาไนด์',
+  'N':  'ไนไตรด์',
+  'P':  'ฟอสไฟด์',
+  'As': 'อาร์เซไนด์',
+  'Sb': 'แอนติโมไนด์',
+  'O':  'ออกไซด์',
+  'S':  'ซัลไฟด์',
+  'Se': 'ซีลีไนด์',
+  'Te': 'เทลลูไรด์',
+  'Po': 'พอโลไนด์',
+  'F':  'ฟลูออไรด์',
   'Cl': 'คลอไรด์',
   'Br': 'โบรไมด์',
-  'I': 'ไอโอไดด์',
-  'S': 'ซัลไฟด์',
-  'N': 'ไนไตรด์',
-  'P': 'ฟอสไฟด์',
-  'C': 'คาร์ไบด์',
-  'H': 'ไฮไดรด์'
+  'I':  'ไอโอไดด์',
+  'At': 'แอสทาไทด์',
+  'Ts': 'เทนเนสไซด์'
 };
+
+function toIdeThaiName(sym) {
+  if (anionThaiNames[sym]) return anionThaiNames[sym];
+  const base = elementBySym[sym]?.th || sym;
+  return base.replace(/ียม$/, '') + 'ไอด์';
+}
 
 function buildIupacThaiName(orderedSyms, counts) {
   if (orderedSyms.length === 1) {
@@ -787,11 +853,7 @@ function buildIupacThaiName(orderedSyms, counts) {
     const isLast = idx === orderedSyms.length - 1;
 
     const prefix = (isFirst && count === 1) ? '' : (thaiPrefixes[count] || '');
-
-    let elName = elementBySym[sym]?.th || sym;
-    if (isLast && anionThaiNames[sym]) {
-      elName = anionThaiNames[sym];
-    }
+    const elName = isLast ? toIdeThaiName(sym) : (elementBySym[sym]?.th || sym);
     return `${prefix}${elName}`;
   }).join('');
 }
