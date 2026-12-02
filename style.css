@@ -560,7 +560,7 @@ body.sandbox-active {
 }
 
 /* =========================================
-   VIEW 2 & 3: SANDBOXES (MOLECULE & COVALENT BONDING)
+   VIEW 2 & 3: SANDBOXES (MOLECULE & VSEPR BONDING)
    ========================================= */
 #sandboxView, #bondView {
   flex: 1;
@@ -580,9 +580,48 @@ body.sandbox-active {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.vsepr-bar {
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 0.78rem;
+}
+
+.vsepr-badge {
+  font-family: 'Courier New', monospace;
+  font-weight: 800;
+  color: #03060c;
+  background: var(--accent);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.vsepr-shape-name {
+  font-weight: 700;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 180px;
+}
+
+.vsepr-angle-pill {
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 2px 8px;
+  border-radius: 6px;
 }
 
 .bond-presets-bar {
@@ -590,7 +629,7 @@ body.sandbox-active {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 16px;
+  padding: 6px 14px;
   background: var(--bg-inset);
   border-bottom: 1px solid var(--border-subtle);
   overflow-x: auto;
@@ -606,7 +645,7 @@ body.sandbox-active {
 }
 
 .bond-status-pill {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-primary);
   background: var(--bg-inset);
   border: 1px solid var(--border-subtle);
@@ -650,10 +689,10 @@ body.sandbox-active {
 
 .hint-overlay {
   position: absolute;
-  top: 12px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--text-muted);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -762,10 +801,10 @@ body.sandbox-active {
 /* Covalent Bond Atom Node */
 .bond-atom-node {
   position: absolute;
-  width: 72px;
-  height: 72px;
-  margin-left: -36px;
-  margin-top: -36px;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 30%, var(--bg-card-hover) 0%, var(--bg-card) 85%);
   border: 2.5px solid var(--accent);
@@ -777,13 +816,22 @@ body.sandbox-active {
   cursor: grab;
   z-index: 5;
   touch-action: none;
-  transition: border-color 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease, left 0.25s ease, top 0.25s ease;
+}
+
+.bond-atom-node.dragging-atom {
+  transition: none;
+  z-index: 25;
 }
 
 .bond-atom-node.selected-source {
   border-color: #facc15;
   box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.35), var(--shadow-elevated);
   transform: scale(1.1);
+}
+
+.bond-atom-node.central-atom {
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-elevated);
 }
 
 .bond-atom-node.octet-complete {
@@ -796,7 +844,7 @@ body.sandbox-active {
 
 .bond-atom-node .b-sym {
   font-family: 'Courier New', monospace;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1;
@@ -804,7 +852,7 @@ body.sandbox-active {
 
 .bond-atom-node .b-arms {
   font-family: 'Courier New', monospace;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   color: var(--text-secondary);
   margin-top: 2px;
 }
