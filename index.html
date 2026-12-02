@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SEIKO // LABS v4.5 — 118-Element Sandbox (Max 10)</title>
+  <title>SEIKO // LABS v4.6 — IUPAC Naming & Smart Scroll</title>
   <style>
     /* =========================================
        ระบบ THEME แบบ CRAFTED LAB (4 สไตล์)
@@ -139,7 +139,6 @@
     body.sandbox-active {
       overflow: hidden;
       overscroll-behavior: none;
-      touch-action: none;
     }
 
     /* =========================================
@@ -556,6 +555,7 @@
       flex: 1;
       width: 100%;
       overflow: hidden;
+      touch-action: none; /* ล็อกการเลื่อนเฉพาะบนกระดานทดลอง */
     }
 
     #fxCanvas {
@@ -583,7 +583,6 @@
       z-index: 2;
     }
 
-    /* การ์ดแจ้งเตือนเมื่อรวมสารใหม่ */
     .discovery-toast {
       position: absolute;
       top: 50px;
@@ -626,13 +625,13 @@
       color: var(--text-secondary);
     }
 
-    /* โหนดอะตอม / โมเลกุลบนกระดาน (ขยายขนาดตามจำนวนอะตอม 1-10) */
+    /* โหนดอะตอม / โมเลกุลบนกระดาน */
     .sandbox-node {
       position: absolute;
-      width: var(--node-size, 74px);
-      height: var(--node-size, 74px);
-      margin-left: calc(var(--node-size, 74px) / -2);
-      margin-top: calc(var(--node-size, 74px) / -2);
+      width: var(--node-size, 76px);
+      height: var(--node-size, 76px);
+      margin-left: calc(var(--node-size, 76px) / -2);
+      margin-top: calc(var(--node-size, 76px) / -2);
       border-radius: 50%;
       background: radial-gradient(circle at 32% 30%, var(--bg-card-hover) 0%, var(--bg-card) 85%);
       border: 2px solid var(--accent);
@@ -641,9 +640,10 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 4px;
+      padding: 5px;
       cursor: grab;
       z-index: 5;
+      touch-action: none;
       transition: transform 0.12s ease, width 0.2s ease, height 0.2s ease, border-radius 0.2s ease;
     }
 
@@ -660,16 +660,26 @@
 
     .sandbox-node.molecule {
       border-radius: 18px;
+      width: auto;
+      min-width: var(--node-size, 88px);
+      max-width: 175px;
+      padding: 6px 12px;
+      margin-left: 0;
+      transform: translate(-50%, 0);
     }
 
-    .sandbox-node.maxed {
-      border-width: 2.5px;
+    .sandbox-node.molecule.dragging {
+      transform: translate(-50%, 0) scale(1.12);
+    }
+
+    .sandbox-node.molecule.merge-target {
+      transform: translate(-50%, 0) scale(1.16);
     }
 
     .atom-count-pill {
       position: absolute;
-      top: -7px;
-      right: -7px;
+      top: -8px;
+      right: -8px;
       background: var(--bg-surface);
       border: 1px solid var(--accent);
       color: var(--accent);
@@ -682,19 +692,19 @@
 
     .node-sym {
       font-family: 'Courier New', monospace;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       font-weight: 800;
       color: var(--text-primary);
       line-height: 1.1;
       text-align: center;
-      word-break: break-all;
+      white-space: nowrap;
     }
 
     .node-name {
-      font-size: 0.56rem;
+      font-size: 0.6rem;
       color: var(--text-secondary);
       margin-top: 2px;
-      max-width: 92%;
+      max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -708,7 +718,7 @@
       margin-top: 1px;
     }
 
-    /* แถบคลังธาตุ 118 ตัวด้านล่าง */
+    /* แถบคลังธาตุ 118 ตัวด้านล่าง (อนุญาตให้เลื่อนซ้าย-ขวาได้อิสระโดยไม่เสกธาตุลั่น) */
     .tray-container {
       z-index: 10;
       background: var(--bg-surface);
@@ -766,6 +776,8 @@
       display: flex;
       gap: 7px;
       overflow-x: auto;
+      touch-action: pan-x; /* อนุญาตให้นิ้วปัดเลื่อนซ้าย-ขวาได้ปกติ */
+      -webkit-overflow-scrolling: touch;
       padding: 2px 2px 4px;
       scrollbar-width: none;
     }
@@ -773,7 +785,7 @@
 
     .tray-item {
       flex-shrink: 0;
-      width: 64px;
+      width: 66px;
       height: 58px;
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -788,7 +800,7 @@
       transition: transform 0.1s;
     }
 
-    .tray-item:active { transform: scale(0.92); }
+    .tray-item:active { transform: scale(0.93); }
 
     .tray-item .z-num {
       position: absolute;
@@ -811,7 +823,7 @@
       font-size: 0.54rem;
       color: var(--text-secondary);
       margin-top: 1px;
-      max-width: 58px;
+      max-width: 60px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1202,7 +1214,7 @@
   </main>
 
   <!-- =========================================================
-       หน้า 2: ห้องแล็บผสมธาตุทั้งหมด 118 ตัว (MAX 10 ATOMS)
+       หน้า 2: ห้องแล็บผสมธาตุทั้งหมด 118 ตัว (MAX 10 ATOMS + IUPAC)
        ========================================================= -->
   <section id="sandboxView" class="hidden">
     <div class="sandbox-subbar">
@@ -1218,12 +1230,12 @@
 
     <div class="workspace" id="workspace">
       <canvas id="fxCanvas"></canvas>
-      <div class="hint-overlay" id="hintOverlay">เลือกธาตุทั้ง 118 ตัวด้านล่าง ลากรวมกันได้สูงสุด 10 อะตอม! (แตะ 2 ครั้งเพื่อแยก)</div>
+      <div class="hint-overlay" id="hintOverlay">แตะธาตุด้านล่างเพื่อวาง ลากชนกันได้สูงสุด 10 อะตอม (แตะ 2 ครั้งเพื่อแยก)</div>
 
       <div class="discovery-toast" id="discoveryToast">
         <div class="tag">MOLECULE SYNTHESIZED</div>
-        <h3 id="toastTitle">H₂O — น้ำ</h3>
-        <p id="toastDesc">มวลโมเลกุล: 18.015 g/mol</p>
+        <h3 id="toastTitle">H₂O — ไดไฮโดรเจนโมโนออกไซด์</h3>
+        <p id="toastDesc">น้ำ (Water) — 18.02 g/mol</p>
       </div>
     </div>
 
@@ -1570,7 +1582,6 @@
       [118,"Og","Oganesson","โอกาเนสซอน","294","noble",18,7,"ธาตุตัวสุดท้ายในตารางธาตุปัจจุบัน (เลขอะตอม 118) หนักที่สุดและสังเคราะห์ได้ยากที่สุด"]
     ];
 
-    // Map ค้นหาธาตุจากสัญลักษณ์ได้รวดเร็ว (H -> ข้อมูลธาตุ)
     const elementBySym = {};
     elementsData.forEach(el => {
       elementBySym[el[1]] = {
@@ -2065,55 +2076,94 @@
     });
 
     // =========================================================================
-    // 5. DYNAMIC SANDBOX ENGINE (รวมได้ทั้ง 118 ธาตุ & สูงสุด 10 อะตอม/โมเลกุล)
+    // 5. DYNAMIC SANDBOX ENGINE (IUPAC PREFIXES: โมโน ได ไตร เตตระ... & MAX 10)
     // =========================================================================
     const MAX_ATOMS_PER_MOLECULE = 10;
 
-    // ฐานข้อมูลชื่อสารประกอบยอดฮิต (จับคู่จากสูตรมาตรฐาน เช่น H2O, H2SO4, C6H4)
-    const knownCompoundsDB = {
-      'H2':      { name: 'ก๊าซไฮโดรเจน', desc: 'เชื้อเพลิงจรวดพลังงานสะอาด' },
-      'O2':      { name: 'ก๊าซออกซิเจน', desc: 'ก๊าซจำเป็นต่อการหายใจของสิ่งมีชีวิต' },
-      'O3':      { name: 'โอโซน', desc: 'ชั้นบรรยากาศกรองรังสี UV' },
-      'N2':      { name: 'ก๊าซไนโตรเจน', desc: 'ก๊าซหลัก 78% ในชั้นบรรยากาศโลก' },
-      'Cl2':     { name: 'ก๊าซคลอรีน', desc: 'ก๊าซพิษสีเขียวเหลือง ใช้ฆ่าเชื้อในน้ำ' },
-      'H2O':     { name: 'น้ำ (Water)', desc: 'ตัวทำละลายสากลของสิ่งมีชีวิต' },
-      'H2O2':    { name: 'ไฮโดรเจนเปอร์ออกไซด์', desc: 'น้ำยาล้างแผลและสารฟอกขาว' },
-      'CO':      { name: 'คาร์บอนมอนอกไซด์', desc: 'ก๊าซพิษจากการเผาไหม้ไม่สมบูรณ์' },
-      'CO2':     { name: 'คาร์บอนไดออกไซด์', desc: 'ก๊าซเรือนกระจกและวัตถุดิบสังเคราะห์แสง' },
-      'CH4':     { name: 'มีเทน (Methane)', desc: 'ส่วนประกอบหลักของก๊าซธรรมชาติ' },
-      'C2H2':    { name: 'อะเซทิลีน', desc: 'ก๊าซเชื้อเพลิงสำหรับงานเชื่อมโลหะ' },
-      'C2H4':    { name: 'เอทิลีน', desc: 'ฮอร์โมนพืชช่วยเร่งการสุกของผลไม้' },
-      'C2H6':    { name: 'อีเทน', desc: 'ก๊าซไฮโดรคาร์บอนในปิโตรเคมี' },
-      'C3H8':    { name: 'โพรเพน (ก๊าซหุงต้ม)', desc: 'ก๊าซปิโตรเลียมเหลว (LPG)' },
-      'C2H6O':   { name: 'เอทานอล (แอลกอฮอล์)', desc: 'แอลกอฮอล์ฆ่าเชื้อและเชื้อเพลิงชีวภาพ' },
-      'C2H4O2':  { name: 'กรดอะซิติก (น้ำส้มสายชู)', desc: 'กรดอินทรีย์ให้รสเปรี้ยวในอาหาร' },
-      'NH3':     { name: 'แอมโมเนีย', desc: 'สารตั้งต้นผลิตปุ๋ยและสารทำความสะอาด' },
-      'N2O':     { name: 'ก๊าซหัวเราะ (Nitrous Oxide)', desc: 'ใช้ในทางการแพทย์และเพิ่มกำลังเครื่องยนต์' },
-      'NO2':     { name: 'ไนโตรเจนไดออกไซด์', desc: 'ก๊าซมลพิษสีน้ำตาลแดงจากไอเสีย' },
-      'HNO3':    { name: 'กรดไนตริก (กรดดินประสิว)', desc: 'กรดแก่ใช้กัดโลหะและผลิตปุ๋ย' },
-      'NaCl':    { name: 'เกลือแกง', desc: 'โซเดียมคลอไรด์ ผลึกไอออนิกในครัว' },
-      'KCl':     { name: 'โพแทสเซียมคลอไรด์', desc: 'เกลือแร่ใช้ในทางการแพทย์และปุ๋ย' },
-      'HCl':     { name: 'กรดไฮโดรคลอริก', desc: 'กรดเกลือในน้ำย่อยกระเพาะอาหาร' },
-      'HF':      { name: 'กรดไฮโดรฟลูออริก', desc: 'กรดกัดแก้วที่มีฤทธิ์กัดกร่อนสูงมาก' },
-      'NaOH':    { name: 'โซดาไฟ', desc: 'เบสแก่ใช้ทำสบู่และล้างท่ออุดตัน' },
-      'SO2':     { name: 'ซัลเฟอร์ไดออกไซด์', desc: 'ก๊าซจากภูเขาไฟ สาเหตุของฝนกรด' },
-      'H2SO4':   { name: 'กรดซัลฟิวริก (กรดกำมะถัน)', desc: 'ใช้ในแบตเตอรี่รถยนต์และอุตสาหกรรม' },
-      'H2S':     { name: 'ก๊าซไข่เน่า', desc: 'ไฮโดรเจนซัลไฟด์ กลิ่นเหม็นฉุนรุนแรง' },
-      'CaO':     { name: 'ปูนขาว', desc: 'แคลเซียมออกไซด์ ใช้ปรับสภาพดิน' },
-      'CaCO3':   { name: 'หินปูน / เปลือกหอย', desc: 'แคลเซียมคาร์บอเนต' },
-      'SiO2':    { name: 'ซิลิกา (ทราย/ควอตซ์)', desc: 'วัตถุดิบหลักในการผลิตแก้วและกระจก' },
-      'SiC':     { name: 'ซิลิคอนคาร์ไบด์', desc: 'ผลึกแข็งพิเศษสำหรับงานขัดและชิปกำลังสูง' },
-      'Fe2O3':   { name: 'สนิมเหล็ก', desc: 'เหล็กออกไซด์สีน้ำตาลแดง' },
-      'Fe3O4':   { name: 'แร่แมกนีไทต์', desc: 'ออกไซด์ของเหล็กที่มีสมบัติแม่เหล็กธรรมชาติ' },
-      'Al2O3':   { name: 'อะลูมินา / ไพลิน', desc: 'ผลึกแข็งที่เป็นโครงสร้างของทับทิมและไพลิน' },
-      'MgO':     { name: 'แมกนีเซียมออกไซด์', desc: 'ผงทนความร้อนสูงสำหรับเตาหลอม' },
-      'TiO2':    { name: 'ไทเทเนียมไดออกไซด์', desc: 'สารสีขาวสว่างในสีทาบ้านและครีมกันแดด' },
-      'UF6':     { name: 'ยูเรเนียมเฮกซะฟลูออไรด์', desc: 'สารประกอบที่ใช้ในกระบวนการเสริมสมรรถนะยูเรเนียม' },
-      'SF6':     { name: 'ซัลเฟอร์เฮกซะฟลูออไรด์', desc: 'ก๊าซหนักกว่าอากาศ 5 เท่า ทำให้เสียงทุ้มต่ำเมื่อสูดดม' },
-      'AuCl3':   { name: 'ทองคำ(III) คลอไรด์', desc: 'สารประกอบเกลือของทองคำ' }
+    // คำนำหน้าจำนวนอะตอมภาษาไทย (1-10)
+    const thaiPrefixes = {
+      1: 'โมโน',
+      2: 'ได',
+      3: 'ไตร',
+      4: 'เตตระ',
+      5: 'เพนตะ',
+      6: 'เฮกซะ',
+      7: 'เฮปตะ',
+      8: 'ออกตะ',
+      9: 'โนนะ',
+      10: 'เดคะ'
     };
 
-    // เรียงลำดับธาตุตามระบบ Hill System (C มาก่อน ตามด้วย H แล้วเรียงตามตัวอักษร A-Z)
+    // คำลงท้ายเสียงไอออนลบสำหรับธาตุตัวท้ายในสารประกอบ (เช่น ออกซิเจน -> ออกไซด์)
+    const anionThaiNames = {
+      'O': 'ออกไซด์',
+      'F': 'ฟลูออไรด์',
+      'Cl': 'คลอไรด์',
+      'Br': 'โบรไมด์',
+      'I': 'ไอโอไดด์',
+      'S': 'ซัลไฟด์',
+      'N': 'ไนไตรด์',
+      'P': 'ฟอสไฟด์',
+      'C': 'คาร์ไบด์',
+      'H': 'ไฮไดรด์'
+    };
+
+    // สร้างชื่อเรียกอัตโนมัติตามหลัก โมโน ได ไตร เตตระ เพนตะ...
+    function buildIupacThaiName(orderedSyms, counts) {
+      if (orderedSyms.length === 1) {
+        const sym = orderedSyms[0];
+        const count = counts[sym];
+        const baseName = elementBySym[sym]?.th || sym;
+        if (count === 1) return baseName;
+        return `${thaiPrefixes[count] || ''}${baseName}`;
+      }
+
+      return orderedSyms.map((sym, idx) => {
+        const count = counts[sym];
+        const prefix = thaiPrefixes[count] || '';
+        const isLast = idx === orderedSyms.length - 1;
+        let elName = elementBySym[sym]?.th || sym;
+        if (isLast && anionThaiNames[sym]) {
+          elName = anionThaiNames[sym];
+        }
+        return `${prefix}${elName}`;
+      }).join('');
+    }
+
+    const knownCompoundsDB = {
+      'H2':      { name: 'ก๊าซไฮโดรเจน (ไดไฮโดรเจน)', desc: 'เชื้อเพลิงจรวดพลังงานสะอาด' },
+      'O2':      { name: 'ก๊าซออกซิเจน (ไดออกซิเจน)', desc: 'ก๊าซจำเป็นต่อการหายใจของสิ่งมีชีวิต' },
+      'O3':      { name: 'โอโซน (ไตรออกซิเจน)', desc: 'ชั้นบรรยากาศกรองรังสี UV' },
+      'N2':      { name: 'ก๊าซไนโตรเจน (ไดไนโตรเจน)', desc: 'ก๊าซหลัก 78% ในชั้นบรรยากาศโลก' },
+      'Cl2':     { name: 'ก๊าซคลอรีน (ไดคลอรีน)', desc: 'ก๊าซพิษสีเขียวเหลือง ใช้ฆ่าเชื้อในน้ำ' },
+      'H2O':     { name: 'น้ำ (ไดไฮโดรเจนโมโนออกไซด์)', desc: 'ตัวทำละลายสากลของสิ่งมีชีวิต' },
+      'H2O2':    { name: 'ไฮโดรเจนเปอร์ออกไซด์ (ไดไฮโดรเจนไดออกไซด์)', desc: 'น้ำยาล้างแผลและสารฟอกขาว' },
+      'CO':      { name: 'คาร์บอนมอนอกไซด์ (โมโนคาร์บอนโมโนออกไซด์)', desc: 'ก๊าซพิษจากการเผาไหม้ไม่สมบูรณ์' },
+      'CO2':     { name: 'คาร์บอนไดออกไซด์ (โมโนคาร์บอนไดออกไซด์)', desc: 'ก๊าซเรือนกระจกและวัตถุดิบสังเคราะห์แสง' },
+      'CH4':     { name: 'มีเทน (โมโนคาร์บอนเตตระไฮไดรด์)', desc: 'ส่วนประกอบหลักของก๊าซธรรมชาติ' },
+      'C2H2':    { name: 'อะเซทิลีน (ไดคาร์บอนไดไฮไดรด์)', desc: 'ก๊าซเชื้อเพลิงสำหรับงานเชื่อมโลหะ' },
+      'C2H4':    { name: 'เอทิลีน (ไดคาร์บอนเตตระไฮไดรด์)', desc: 'ฮอร์โมนพืชช่วยเร่งการสุกของผลไม้' },
+      'C2H6':    { name: 'อีเทน (ไดคาร์บอนเฮกซะไฮไดรด์)', desc: 'ก๊าซไฮโดรคาร์บอนในปิโตรเคมี' },
+      'NH3':     { name: 'แอมโมเนีย (โมโนไนโตรเจนไตรไฮไดรด์)', desc: 'สารตั้งต้นผลิตปุ๋ยและสารทำความสะอาด' },
+      'N2O':     { name: 'ก๊าซหัวเราะ (ไดไนโตรเจนโมโนออกไซด์)', desc: 'ใช้ในทางการแพทย์และเพิ่มกำลังเครื่องยนต์' },
+      'NO2':     { name: 'ไนโตรเจนไดออกไซด์ (โมโนไนโตรเจนไดออกไซด์)', desc: 'ก๊าซมลพิษสีน้ำตาลแดงจากไอเสีย' },
+      'N2O4':    { name: 'ไดไนโตรเจนเตตระออกไซด์', desc: 'ตัวออกซิไดซ์ในเชื้อเพลิงจรวด' },
+      'NaCl':    { name: 'เกลือแกง (โมโนโซเดียมโมโนคลอไรด์)', desc: 'โซเดียมคลอไรด์ ผลึกไอออนิกในครัว' },
+      'HCl':     { name: 'กรดไฮโดรคลอริก (โมโนไฮโดรเจนโมโนคลอไรด์)', desc: 'กรดเกลือในน้ำย่อยกระเพาะอาหาร' },
+      'SO2':     { name: 'ซัลเฟอร์ไดออกไซด์ (โมโนกำมะถันไดออกไซด์)', desc: 'ก๊าซจากภูเขาไฟ สาเหตุของฝนกรด' },
+      'SO3':     { name: 'ซัลเฟอร์ไตรออกไซด์ (โมโนกำมะถันไตรออกไซด์)', desc: 'สารตั้งต้นในการผลิตกรดกำมะถัน' },
+      'H2SO4':   { name: 'กรดซัลฟิวริก (กรดกำมะถัน)', desc: 'ใช้ในแบตเตอรี่รถยนต์และอุตสาหกรรม' },
+      'CaO':     { name: 'ปูนขาว (โมโนแคลเซียมโมโนออกไซด์)', desc: 'แคลเซียมออกไซด์ ใช้ปรับสภาพดิน' },
+      'CaCO3':   { name: 'หินปูน / เปลือกหอย', desc: 'แคลเซียมคาร์บอเนต' },
+      'SiO2':    { name: 'ซิลิกา (โมโนซิลิคอนไดออกไซด์)', desc: 'วัตถุดิบหลักในการผลิตแก้วและกระจก' },
+      'Fe2O3':   { name: 'สนิมเหล็ก (ไดเหล็กไตรออกไซด์)', desc: 'เหล็กออกไซด์สีน้ำตาลแดง' },
+      'Fe3O4':   { name: 'แร่แมกนีไทต์ (ไตรเหล็กเตตระออกไซด์)', desc: 'ออกไซด์ของเหล็กที่มีสมบัติแม่เหล็กธรรมชาติ' },
+      'Al2O3':   { name: 'อะลูมินา (ไดอะลูมิเนียมไตรออกไซด์)', desc: 'ผลึกแข็งที่เป็นโครงสร้างของทับทิมและไพลิน' },
+      'TiO2':    { name: 'ไทเทเนียมไดออกไซด์', desc: 'สารสีขาวสว่างในสีทาบ้านและครีมกันแดด' },
+      'SF6':     { name: 'ซัลเฟอร์เฮกซะฟลูออไรด์', desc: 'ก๊าซหนักกว่าอากาศ 5 เท่า ทำให้เสียงทุ้มต่ำเมื่อสูดดม' },
+      'UF6':     { name: 'ยูเรเนียมเฮกซะฟลูออไรด์', desc: 'สารประกอบที่ใช้ในกระบวนการเสริมสมรรถนะยูเรเนียม' }
+    };
+
     function formatHillFormula(atomList) {
       const counts = {};
       atomList.forEach(sym => { counts[sym] = (counts[sym] || 0) + 1; });
@@ -2130,15 +2180,16 @@
 
       const plainKey = ordered.map(s => s + (counts[s] > 1 ? counts[s] : '')).join('');
       const prettyFormula = ordered.map(s => s + (counts[s] > 1 ? toSub(counts[s]) : '')).join('');
+      const iupacThaiName = buildIupacThaiName(ordered, counts);
 
       let totalMass = 0;
       atomList.forEach(s => { totalMass += (elementBySym[s]?.mass || 0); });
 
-      return { plainKey, prettyFormula, totalMass: totalMass.toFixed(2), count: atomList.length };
+      return { plainKey, prettyFormula, iupacThaiName, totalMass: totalMass.toFixed(2), count: atomList.length };
     }
 
-    let discoveredKnownSet = new Set(JSON.parse(localStorage.getItem('seiko_known_compounds_v45') || '[]'));
-    let savedCustomMolecules = JSON.parse(localStorage.getItem('seiko_saved_molecules_v45') || '[]');
+    let discoveredKnownSet = new Set(JSON.parse(localStorage.getItem('seiko_known_compounds_v46') || '[]'));
+    let savedCustomMolecules = JSON.parse(localStorage.getItem('seiko_saved_molecules_v46') || '[]');
 
     const workspace = document.getElementById('workspace');
     const fxCanvas = document.getElementById('fxCanvas');
@@ -2196,7 +2247,6 @@
 
     const hintOverlay = document.getElementById('hintOverlay');
 
-    // สร้างก้อนอะตอมหรือโมเลกุลบนโต๊ะทดลอง (รับ atomList เป็น Array เช่น ['H','H','O'])
     function createMoleculeNode(atomList, x, y) {
       if (!atomList || atomList.length === 0) return null;
       hintOverlay.style.display = 'none';
@@ -2206,22 +2256,22 @@
       const knownInfo = isMolecule ? knownCompoundsDB[info.plainKey] : null;
       const singleEl = !isMolecule ? elementBySym[atomList[0]] : null;
 
+      // แสดงชื่อตามหลัก โมโน ได ไตร เตตระ... เสมอเมื่อมีตั้งแต่ 2 อะตอมขึ้นไป
       const displayName = isMolecule
-        ? (knownInfo ? knownInfo.name : `โมเลกุล ${info.count} อะตอม`)
+        ? info.iupacThaiName
         : (singleEl ? singleEl.th : atomList[0]);
 
-      // ขนาดก้อนขยายตามจำนวนอะตอม (72px -> 108px)
-      const nodeSize = Math.min(110, 70 + (atomList.length - 1) * 4);
+      const nodeSize = Math.min(110, 72 + (atomList.length - 1) * 4);
 
       const el = document.createElement('div');
-      el.className = 'sandbox-node' + (isMolecule ? ' molecule' : '') + (atomList.length >= MAX_ATOMS_PER_MOLECULE ? ' maxed' : '');
+      el.className = 'sandbox-node' + (isMolecule ? ' molecule' : '');
       el.style.setProperty('--node-size', `${nodeSize}px`);
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
       el.innerHTML = `
         ${isMolecule ? `<span class="atom-count-pill">${atomList.length}/${MAX_ATOMS_PER_MOLECULE}</span>` : ''}
         <span class="node-sym">${info.prettyFormula}</span>
-        <span class="node-name">${displayName}</span>
+        <span class="node-name" title="${displayName}">${displayName}</span>
         <span class="node-mass">${info.totalMass} u</span>
       `;
 
@@ -2233,7 +2283,6 @@
         e.stopPropagation();
         el.setPointerCapture(e.pointerId);
 
-        // แตะ 2 ครั้งเพื่อดึงอะตอมล่าสุดแยกออกจากโมเลกุล
         const now = Date.now();
         if (lastTapNodeId === nodeObj.id && now - lastTapTime < 300 && nodeObj.atoms.length > 1) {
           splitOneAtom(nodeObj);
@@ -2261,8 +2310,7 @@
           other.el.classList.remove('merge-target');
           if (other.id === nodeObj.id) return;
           const dist = Math.hypot(other.x - nodeObj.x, other.y - nodeObj.y);
-          // เช็กว่ารวมกันแล้วไม่เกิน 10 อะตอม
-          if (dist < 72 && (nodeObj.atoms.length + other.atoms.length) <= MAX_ATOMS_PER_MOLECULE) {
+          if (dist < 75 && (nodeObj.atoms.length + other.atoms.length) <= MAX_ATOMS_PER_MOLECULE) {
             hoverTargetNode = other;
           }
         });
@@ -2306,7 +2354,6 @@
       nodes = nodes.filter(n => n.id !== nodeObj.id);
     }
 
-    // แยกอะตอมตัวสุดท้ายออกมา 1 ตัว
     function splitOneAtom(nodeObj) {
       if (nodeObj.atoms.length <= 1) return;
       playSynthSound('split');
@@ -2317,11 +2364,10 @@
       const { x, y } = nodeObj;
 
       removeNode(nodeObj);
-      createMoleculeNode(remaining, x - 36, y);
-      createMoleculeNode([poppedAtom], x + 42, y);
+      createMoleculeNode(remaining, x - 40, y);
+      createMoleculeNode([poppedAtom], x + 46, y);
     }
 
-    // แจ้งเตือน & บันทึกโมเลกุลที่สร้างได้
     const toast = document.getElementById('discoveryToast');
     const toastTitle = document.getElementById('toastTitle');
     const toastDesc = document.getElementById('toastDesc');
@@ -2335,35 +2381,34 @@
         const isNew = !discoveredKnownSet.has(info.plainKey);
         if (isNew) {
           discoveredKnownSet.add(info.plainKey);
-          localStorage.setItem('seiko_known_compounds_v45', JSON.stringify([...discoveredKnownSet]));
+          localStorage.setItem('seiko_known_compounds_v46', JSON.stringify([...discoveredKnownSet]));
           updateKnownCountUI();
         }
         toast.querySelector('.tag').textContent = isNew ? '★ KNOWN COMPOUND DISCOVERED!' : 'KNOWN COMPOUND';
         toastTitle.textContent = `${info.prettyFormula} — ${known.name}`;
         toastDesc.textContent = `${known.desc} (${info.totalMass} g/mol)`;
       } else {
-        toast.querySelector('.tag').textContent = `CUSTOM MOLECULE (${info.count}/${MAX_ATOMS_PER_MOLECULE} ATOMS)`;
-        toastTitle.textContent = info.prettyFormula;
+        toast.querySelector('.tag').textContent = `SYNTHESIZED (${info.count}/${MAX_ATOMS_PER_MOLECULE} ATOMS)`;
+        toastTitle.textContent = `${info.prettyFormula} — ${info.iupacThaiName}`;
         toastDesc.textContent = `มวลโมเลกุลรวม: ${info.totalMass} g/mol`;
       }
 
-      // บันทึกลงรายการล่าสุด (สูงสุด 30 สูตร)
       if (!savedCustomMolecules.some(m => m.plainKey === info.plainKey)) {
         savedCustomMolecules.unshift({
           plainKey: info.plainKey,
           prettyFormula: info.prettyFormula,
           atoms: [...atomList],
-          name: known ? known.name : `${info.count} อะตอม`
+          name: info.iupacThaiName
         });
         if (savedCustomMolecules.length > 30) savedCustomMolecules.pop();
-        localStorage.setItem('seiko_saved_molecules_v45', JSON.stringify(savedCustomMolecules));
+        localStorage.setItem('seiko_saved_molecules_v46', JSON.stringify(savedCustomMolecules));
         document.getElementById('savedTabCount').textContent = savedCustomMolecules.length;
         if (currentTrayTab === 'saved') renderTray();
       }
 
       toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2700);
     }
 
     function updateKnownCountUI() {
@@ -2374,12 +2419,37 @@
     updateKnownCountUI();
 
     // ==========================================
-    // 6. แถบคลังธาตุทั้ง 118 ตัว + ช่องค้นหา
+    // 6. แถบคลังธาตุ 118 ตัว (เลื่อนซ้าย-ขวาได้ไม่ลั่นเสกธาตุ!)
     // ==========================================
     const trayScroll = document.getElementById('trayScroll');
     const traySearchInput = document.getElementById('traySearchInput');
     let currentTrayTab = 'all118';
     const commonSymbols = ['H','C','N','O','F','Na','Mg','Al','Si','P','S','Cl','K','Ca','Ti','Fe','Cu','Zn','Ag','Au','Hg','Pb','U'];
+
+    // ตัวช่วยแยกแยะระหว่าง "ปัดเลื่อนแถบ (Scroll)" กับ "แตะเลือกธาตุ (Tap)"
+    function attachTapOnlySpawn(itemEl, spawnCallback) {
+      let startX = 0;
+      let startY = 0;
+      let moved = false;
+
+      itemEl.addEventListener('pointerdown', (e) => {
+        startX = e.clientX;
+        startY = e.clientY;
+        moved = false;
+      });
+
+      itemEl.addEventListener('pointermove', (e) => {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+          moved = true;
+        }
+      });
+
+      itemEl.addEventListener('pointerup', (e) => {
+        if (!moved) {
+          spawnCallback();
+        }
+      });
+    }
 
     document.querySelectorAll('.tray-tab').forEach(tab => {
       tab.addEventListener('click', () => {
@@ -2413,7 +2483,7 @@
             <span class="sym">${mol.prettyFormula}</span>
             <span class="lbl">${mol.name}</span>
           `;
-          item.addEventListener('pointerdown', () => {
+          attachTapOnlySpawn(item, () => {
             playSynthSound('pop');
             const rect = workspace.getBoundingClientRect();
             const spawnX = rect.width * (0.3 + Math.random() * 0.4);
@@ -2426,7 +2496,6 @@
         return;
       }
 
-      // แสดงธาตุทั้งหมด 118 ตัว หรือธาตุยอดฮิต
       const sourceList = currentTrayTab === 'all118'
         ? elementsData
         : elementsData.filter(el => commonSymbols.includes(el[1]));
@@ -2446,7 +2515,7 @@
           <span class="lbl">${th}</span>
         `;
 
-        item.addEventListener('pointerdown', () => {
+        attachTapOnlySpawn(item, () => {
           playSynthSound('pop');
           const rect = workspace.getBoundingClientRect();
           const spawnX = rect.width * (0.28 + Math.random() * 0.44);
@@ -2467,7 +2536,6 @@
       hintOverlay.style.display = 'block';
     });
 
-    // สมุดสารประกอบยอดฮิต (Known Compounds Log)
     const bookModal = document.getElementById('bookModal');
     const recipeList = document.getElementById('recipeList');
 
