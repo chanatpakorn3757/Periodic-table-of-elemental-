@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SEIKO // LABS v4.7 — IUPAC Rules & Compound Search</title>
+  <title>SEIKO // LABS v4.8 — Chemical Formula Ordering Fix</title>
   <style>
     /* =========================================
        ระบบ THEME แบบ CRAFTED LAB (4 สไตล์)
@@ -1106,7 +1106,6 @@
     .comp-stat label { color: var(--text-muted); }
     .comp-stat span { font-family: 'Courier New', monospace; color: var(--text-primary); font-weight: bold; }
 
-    /* หน้าต่างสมุดสารประกอบพร้อมช่องค้นหา */
     .compound-search-wrap {
       margin-bottom: 10px;
     }
@@ -1266,8 +1265,8 @@
 
       <div class="discovery-toast" id="discoveryToast">
         <div class="tag">MOLECULE SYNTHESIZED</div>
-        <h3 id="toastTitle">CO₂ — คาร์บอนไดออกไซด์</h3>
-        <p id="toastDesc">ก๊าซเรือนกระจกและวัตถุดิบสังเคราะห์แสง (44.01 g/mol)</p>
+        <h3 id="toastTitle">NaCl — เกลือแกง (โซเดียมคลอไรด์)</h3>
+        <p id="toastDesc">ผลึกไอออนิกที่จำเป็นต่อร่างกายและปรุงรสอาหาร (58.44 g/mol)</p>
       </div>
     </div>
 
@@ -1353,7 +1352,6 @@
     </div>
   </div>
 
-  <!-- หน้าต่างค้นหาและดูรายการสารประกอบจริงทั้งหมด -->
   <div class="modal-backdrop" id="bookModal">
     <div class="modal-card">
       <div class="modal-top-bar">
@@ -1361,7 +1359,7 @@
         <button class="btn" id="closeBookBtn">✕ ปิด</button>
       </div>
       <div class="compound-search-wrap">
-        <input type="text" id="compoundSearchInput" placeholder="ค้นหาสูตรหรือชื่อสาร เช่น H2SO4, กรด, ก๊าซ, เกลือ, น้ำ..." autocomplete="off" />
+        <input type="text" id="compoundSearchInput" placeholder="ค้นหาสูตรหรือชื่อสาร เช่น NaCl, H2SO4, กรด, ก๊าซ, น้ำ..." autocomplete="off" />
       </div>
       <div class="recipe-list" id="recipeList"></div>
     </div>
@@ -2112,7 +2110,7 @@
     });
 
     // =========================================================================
-    // 5. DYNAMIC SANDBOX ENGINE (IUPAC RULE: ตัวแรกเป็น 1 ไม่ใส่ "โมโน" + 65+ สูตรจริง)
+    // 5. DYNAMIC SANDBOX ENGINE (เรียงลำดับธาตุตามหลักเคมี + กฎ IUPAC)
     // =========================================================================
     const MAX_ATOMS_PER_MOLECULE = 10;
 
@@ -2157,7 +2155,6 @@
         const isFirst = idx === 0;
         const isLast = idx === orderedSyms.length - 1;
 
-        // ตัวแรกเป็น 1 ไม่ใส่ "โมโน"
         const prefix = (isFirst && count === 1) ? '' : (thaiPrefixes[count] || '');
 
         let elName = elementBySym[sym]?.th || sym;
@@ -2258,7 +2255,6 @@
       'UF6':     { name: 'ยูเรเนียมเฮกซะฟลูออไรด์', desc: 'สารประกอบที่ใช้ในกระบวนการเสริมสมรรถนะเชื้อเพลิงนิวเคลียร์' }
     };
 
-    // แปลงสูตรเคมีแบบข้อความ เช่น "H2SO4" เป็น Array อะตอม ['H','H','S','O','O','O','O']
     function parseFormulaToAtoms(formulaStr) {
       const atoms = [];
       const regex = /([A-Z][a-z]?)(\d*)/g;
@@ -2271,19 +2267,65 @@
       return atoms;
     }
 
-    function formatHillFormula(atomList) {
+    // สร้าง Signature แบบไม่สนลำดับ เพื่อเทียบหาสูตรจริงในฐานข้อมูล (เช่น ['Cl','Na'] กับ ['Na','Cl'] จะได้ Key เดียวกัน)
+    function getCanonicalAtomKey(atomList) {
+      const counts = {};
+      atomList.forEach(sym => { counts[sym] = (counts[sym] || 0) + 1; });
+      return Object.keys(counts).sort().map(s => `${s}:${counts[s]}`).join('|');
+    }
+
+    const canonicalToFormulaMap = {};
+    Object.keys(knownCompoundsDB).forEach(formulaKey => {
+      const atoms = parseFormulaToAtoms(formulaKey);
+      canonicalToFormulaMap[getCanonicalAtomKey(atoms)] = formulaKey;
+    });
+
+    // จัดเรียงลำดับธาตุในสูตรเคมีให้ถูกต้องตามหลักสากล (โลหะก่อนอโลหะ / ค่า EN น้อยไปมาก)
+    function formatChemicalFormula(atomList) {
       const counts = {};
       atomList.forEach(sym => { counts[sym] = (counts[sym] || 0) + 1; });
 
-      const syms = Object.keys(counts);
-      const ordered = [];
-      if (counts['C']) {
-        ordered.push('C');
-        if (counts['H']) ordered.push('H');
+      const canonicalKey = getCanonicalAtomKey(atomList);
+      const matchedDbKey = canonicalToFormulaMap[canonicalKey];
+
+      let ordered = [];
+      if (matchedDbKey) {
+        // ถ้าตรงกับสารประกอบจริงในฐานข้อมูล ให้ใช้ลำดับธาตุตามสูตรจริงเป๊ะๆ (เช่น NaCl, NaOH, H2SO4, CaCO3)
+        const seen = new Set();
+        parseFormulaToAtoms(matchedDbKey).forEach(s => {
+          if (!seen.has(s)) {
+            seen.add(s);
+            ordered.push(s);
+          }
+        });
+      } else {
+        // ถ้าเป็นสารผสมอิสระ ให้เรียงตามหลักเคมี (โลหะ -> กึ่งโลหะ -> อโลหะตามค่า EN จากน้อยไปมาก)
+        const syms = Object.keys(counts);
+        if (counts['C'] && counts['H'] && syms.every(s => ['C','H','O','N','S','P','F','Cl','Br','I'].includes(s))) {
+          ordered.push('C', 'H');
+          syms.filter(s => s !== 'C' && s !== 'H').sort((a, b) => {
+            const enA = getProps(elementBySym[a]?.Z || 1, '').en || 2.0;
+            const enB = getProps(elementBySym[b]?.Z || 1, '').en || 2.0;
+            return enA - enB;
+          }).forEach(s => ordered.push(s));
+        } else {
+          const catRank = {
+            alkali: 1, alkaline: 2, lanthanide: 3, actinide: 3,
+            transition: 4, post: 5, metalloid: 6, nonmetal: 7, noble: 8
+          };
+          ordered = syms.sort((a, b) => {
+            const elA = elementBySym[a];
+            const elB = elementBySym[b];
+            const rA = catRank[elA?.cat] || 7;
+            const rB = catRank[elB?.cat] || 7;
+            if (rA !== rB) return rA - rB;
+            const enA = getProps(elA?.Z || 1, elA?.cat).en || 2.0;
+            const enB = getProps(elB?.Z || 1, elB?.cat).en || 2.0;
+            if (enA !== enB) return enA - enB;
+            return a.localeCompare(b);
+          });
+        }
       }
-      syms.sort().forEach(s => {
-        if (!ordered.includes(s)) ordered.push(s);
-      });
 
       const plainKey = ordered.map(s => s + (counts[s] > 1 ? counts[s] : '')).join('');
       const prettyFormula = ordered.map(s => s + (counts[s] > 1 ? toSub(counts[s]) : '')).join('');
@@ -2295,8 +2337,8 @@
       return { plainKey, prettyFormula, iupacThaiName, totalMass: totalMass.toFixed(2), count: atomList.length };
     }
 
-    let discoveredKnownSet = new Set(JSON.parse(localStorage.getItem('seiko_known_compounds_v47') || '[]'));
-    let savedCustomMolecules = JSON.parse(localStorage.getItem('seiko_saved_molecules_v47') || '[]');
+    let discoveredKnownSet = new Set(JSON.parse(localStorage.getItem('seiko_known_compounds_v48') || '[]'));
+    let savedCustomMolecules = JSON.parse(localStorage.getItem('seiko_saved_molecules_v48') || '[]');
 
     const workspace = document.getElementById('workspace');
     const fxCanvas = document.getElementById('fxCanvas');
@@ -2358,12 +2400,13 @@
       if (!atomList || atomList.length === 0) return null;
       hintOverlay.style.display = 'none';
 
-      const info = formatHillFormula(atomList);
+      const info = formatChemicalFormula(atomList);
       const isMolecule = atomList.length > 1;
       const singleEl = !isMolecule ? elementBySym[atomList[0]] : null;
+      const known = knownCompoundsDB[info.plainKey];
 
       const displayName = isMolecule
-        ? info.iupacThaiName
+        ? (known ? known.name : info.iupacThaiName)
         : (singleEl ? singleEl.th : atomList[0]);
 
       const nodeSize = Math.min(110, 72 + (atomList.length - 1) * 4);
@@ -2479,14 +2522,14 @@
     let toastTimer = null;
 
     function announceMolecule(atomList) {
-      const info = formatHillFormula(atomList);
+      const info = formatChemicalFormula(atomList);
       const known = knownCompoundsDB[info.plainKey];
 
       if (known) {
         const isNew = !discoveredKnownSet.has(info.plainKey);
         if (isNew) {
           discoveredKnownSet.add(info.plainKey);
-          localStorage.setItem('seiko_known_compounds_v47', JSON.stringify([...discoveredKnownSet]));
+          localStorage.setItem('seiko_known_compounds_v48', JSON.stringify([...discoveredKnownSet]));
           updateKnownCountUI();
         }
         toast.querySelector('.tag').textContent = isNew ? '★ REAL COMPOUND DISCOVERED!' : 'REAL COMPOUND';
@@ -2506,7 +2549,7 @@
           name: known ? known.name : info.iupacThaiName
         });
         if (savedCustomMolecules.length > 35) savedCustomMolecules.pop();
-        localStorage.setItem('seiko_saved_molecules_v47', JSON.stringify(savedCustomMolecules));
+        localStorage.setItem('seiko_saved_molecules_v48', JSON.stringify(savedCustomMolecules));
         document.getElementById('savedTabCount').textContent = savedCustomMolecules.length;
         if (currentTrayTab === 'saved') renderTray();
       }
