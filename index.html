@@ -1,84 +1,79 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="abyssal">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SEIKO // LABS v4.9 — Exact Chemical Formula Lock</title>
-  <link rel="stylesheet" href="style.css?v=4.9" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SEIKO // LABS — Periodic Table, Sandbox & Covalent Bonding</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- แถบควบคุมหลักด้านบน -->
+  <!-- GLOBAL HEADER -->
   <header class="global-header">
     <div class="brand-group">
       <div class="brand">
         <h1>SEIKO // LABS</h1>
       </div>
       <div class="app-switcher">
-        <button class="switch-tab active" id="tabTableBtn">TABLE (118)</button>
-        <button class="switch-tab" id="tabSandboxBtn">SANDBOX (MAX 10)</button>
+        <button class="switch-tab active" id="tabTableBtn">TABLE</button>
+        <button class="switch-tab" id="tabSandboxBtn">SANDBOX</button>
+        <button class="switch-tab" id="tabBondBtn">BOND LAB</button>
       </div>
     </div>
 
     <div class="global-controls">
-      <button class="btn" id="themeBtn" title="เปลี่ยนธีมสีหน้าจอ">
+      <button class="btn" id="themeBtn" title="เปลี่ยนธีมสี">
         <span class="theme-swatch"></span>
         <span id="themeLabel">ABYSSAL</span>
       </button>
     </div>
   </header>
 
-  <!-- =========================================================
-       หน้า 1: ตารางธาตุ 118 ธาตุ
-       ========================================================= -->
+  <!-- =========================================
+       VIEW 1: PERIODIC TABLE (118 ELEMENTS)
+       ========================================= -->
   <main id="tableView">
-    <div class="table-toolbar">
+    <section class="table-toolbar">
       <div class="toolbar-top">
-        <div class="mode-tabs" id="modeTabs">
+        <div class="mode-tabs">
           <button class="mode-tab active" data-mode="category">หมวดหมู่ธาตุ</button>
-          <button class="mode-tab" data-mode="temperature">🌡️ อุณหภูมิ (Phase)</button>
-          <button class="mode-tab" data-mode="radius">🔵 รัศมีอะตอม</button>
-          <button class="mode-tab" data-mode="en">⚡ ค่า EN</button>
+          <button class="mode-tab" data-mode="temperature">สถานะตามอุณหภูมิ</button>
+          <button class="mode-tab" data-mode="radius">รัศมีอะตอม</button>
+          <button class="mode-tab" data-mode="en">ค่า EN</button>
         </div>
 
         <div class="table-right-tools">
           <div class="search-box">
-            <input type="text" id="searchInput" placeholder="ค้นหา เช่น Au, ทองคำ, 79..." autocomplete="off" />
+            <input type="text" id="searchInput" placeholder="ค้นหาชื่อ, สัญลักษณ์, เลข...">
           </div>
-          <button class="btn" id="compareModeBtn">⚖️ COMPARE</button>
-          <button class="btn" id="randomBtn">🎲 สุ่ม</button>
+          <button class="btn" id="compareModeBtn">เปรียบเทียบ</button>
+          <button class="btn" id="randomBtn">สุ่มธาตุ</button>
         </div>
       </div>
 
       <div class="filter-bar" id="filterBar"></div>
 
       <div class="temp-controls" id="tempControls">
-        <div class="temp-readout" id="tempReadout">25 °C (298 K)</div>
-        <input type="range" class="temp-slider" id="tempSlider" min="-273" max="6000" value="25" />
+        <span class="temp-readout" id="tempReadout">25 °C (298 K)</span>
+        <input type="range" class="temp-slider" id="tempSlider" min="-273" max="6000" value="25">
         <div class="temp-presets">
-          <button class="preset-chip" data-t="-273">-273°C</button>
-          <button class="preset-chip" data-t="25">25°C ห้อง</button>
-          <button class="preset-chip" data-t="100">100°C</button>
-          <button class="preset-chip" data-t="1538">1538°C เหล็ก</button>
-          <button class="preset-chip" data-t="5500">5500°C ดวงอาทิตย์</button>
-        </div>
-        <div class="legend-strip visible" style="width:100%;">
-          <span>[SOLID] ของแข็ง</span>
-          <span>[LIQUID] ของเหลว</span>
-          <span>[GAS] ก๊าซ</span>
+          <button class="preset-chip" data-t="-196">N₂ เหลว (-196°C)</button>
+          <button class="preset-chip" data-t="25">อุณหภูมิห้อง (25°C)</button>
+          <button class="preset-chip" data-t="1000">ลาวา (1,000°C)</button>
+          <button class="preset-chip" data-t="5500">ผิวดวงอาทิตย์ (5,500°C)</button>
         </div>
       </div>
 
       <div class="legend-strip" id="heatmapLegend">
-        <span>ค่าน้อย</span>
-        <div style="width:130px; height:8px; border-radius:4px; background:linear-gradient(90deg, var(--bg-inset), var(--accent)); border:1px solid var(--border-subtle);"></div>
-        <span>ค่ามาก</span>
+        <span>ค่าน้อย (จาง)</span>
+        <span style="display:inline-block; width:90px; height:8px; border-radius:4px; background:linear-gradient(90deg, var(--bg-card), var(--accent)); border:1px solid var(--border-subtle);"></span>
+        <span>ค่ามาก (เข้ม)</span>
       </div>
-    </div>
+    </section>
 
     <div class="compare-banner" id="compareBanner">
       <span id="compareStatusText">โหมดเปรียบเทียบ: แตะเลือกธาตุตัวที่ 1 บนตาราง</span>
-      <button class="preset-chip" id="cancelCompareBtn">ยกเลิก</button>
+      <button class="btn" id="cancelCompareBtn">ยกเลิก</button>
     </div>
 
     <div class="table-wrapper">
@@ -86,29 +81,26 @@
     </div>
   </main>
 
-  <!-- =========================================================
-       หน้า 2: ห้องแล็บผสมธาตุทั้งหมด 118 ตัว (MAX 10 ATOMS + IUPAC)
-       ========================================================= -->
+  <!-- =========================================
+       VIEW 2: MOLECULE SANDBOX (MERGE ATOMS)
+       ========================================= -->
   <section id="sandboxView" class="hidden">
     <div class="sandbox-subbar">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <span style="font-family:'Courier New',monospace; font-size:0.78rem; color:var(--text-secondary);">ASSEMBLER</span>
-        <span class="progress-badge" id="progressText">MAX 10 ATOMS</span>
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button class="btn" id="bookBtn">📖 สารที่รู้จัก (<span id="knownCountLabel">0</span>)</button>
-        <button class="btn" id="clearBtn">CLEAR</button>
+      <span class="progress-badge" id="knownCountLabel">0/0</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" id="bookBtn">สมุดสารประกอบ</button>
+        <button class="btn" id="clearBtn">ล้างกระดาน</button>
       </div>
     </div>
 
     <div class="workspace" id="workspace">
       <canvas id="fxCanvas"></canvas>
-      <div class="hint-overlay" id="hintOverlay">แตะธาตุด้านล่างเพื่อวาง ลากชนกันได้สูงสุด 10 อะตอม (แตะ 2 ครั้งเพื่อแยก)</div>
+      <div class="hint-overlay" id="hintOverlay">แตะธาตุด้านล่างเพื่อเสก • ลากชนกัน (สูงสุด 10 อะตอม) • แตะ 2 ครั้งเพื่อแยก</div>
 
       <div class="discovery-toast" id="discoveryToast">
         <div class="tag">MOLECULE SYNTHESIZED</div>
-        <h3 id="toastTitle">Na₂CO₃ — โซดาแอช (โซเดียมคาร์บอเนต)</h3>
-        <p id="toastDesc">ใช้ผลิตกระจกแก้วและผงซักฟอก (105.99 g/mol)</p>
+        <h3 id="toastTitle">H₂O — น้ำ</h3>
+        <p id="toastDesc">ไดไฮโดรเจนโมโนออกไซด์ (18.02 g/mol)</p>
       </div>
     </div>
 
@@ -116,31 +108,75 @@
       <div class="tray-header">
         <div class="tray-tabs">
           <button class="tray-tab active" data-tray="all118">ธาตุทั้งหมด (118)</button>
-          <button class="tray-tab" data-tray="common">ธาตุยอดฮิต</button>
-          <button class="tray-tab" data-tray="saved">สารที่บันทึก (<span id="savedTabCount">0</span>)</button>
+          <button class="tray-tab" data-tray="common">ธาตุพื้นฐาน</button>
+          <button class="tray-tab" data-tray="saved">สารที่สร้าง (<span id="savedTabCount">0</span>)</button>
         </div>
-        <input type="text" class="tray-search" id="traySearchInput" placeholder="ค้นหาธาตุใน Sandbox..." autocomplete="off" />
+        <input type="text" class="tray-search" id="traySearchInput" placeholder="ค้นหาในคลัง...">
       </div>
       <div class="tray-scroll" id="trayScroll"></div>
     </div>
   </section>
 
-  <!-- =========================================================
+  <!-- =========================================
+       VIEW 3: COVALENT BOND SANDBOX (LEWIS & BONDS)
+       ========================================= -->
+  <section id="bondView" class="hidden">
+    <div class="sandbox-subbar">
+      <div class="bond-status-pill" id="bondStatusPill">
+        เลือกอะตอมด้านล่าง หรือกด <strong>+ เชื่อมพันธะ</strong> เพื่อลากแขนโคเวเลนต์
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="bondLinkModeBtn">+ เชื่อมพันธะ</button>
+        <button class="btn" id="bondClearBtn">ล้างกระดาน</button>
+      </div>
+    </div>
+
+    <div class="bond-presets-bar">
+      <span class="preset-label">โจทย์ฝึกต่อพันธะ:</span>
+      <button class="preset-chip" data-preset="H2O">H₂O (พันธะเดี่ยว)</button>
+      <button class="preset-chip" data-preset="CO2">CO₂ (พันธะคู่)</button>
+      <button class="preset-chip" data-preset="N2">N₂ (พันธะสาม)</button>
+      <button class="preset-chip" data-preset="CH4">CH₄ (มีเทน)</button>
+      <button class="preset-chip" data-preset="C2H2">C₂H₂ (อะเซทิลีน)</button>
+    </div>
+
+    <div class="workspace" id="bondWorkspace">
+      <canvas id="bondCanvas"></canvas>
+      <div class="hint-overlay" id="bondHintOverlay">
+        ลากอะตอมเพื่อจัดวาง • แตะเส้นพันธะเพื่อเปลี่ยน เดี่ยว(—) / คู่(=) / สาม(≡) • แตะ 2 ครั้งที่อะตอมเพื่อลบ
+      </div>
+    </div>
+
+    <div class="tray-container">
+      <div class="tray-header">
+        <div class="tray-tabs">
+          <span style="font-size:0.74rem; font-weight:bold; color:var(--accent); font-family:'Courier New',monospace;">
+            อโลหะ &amp; กึ่งโลหะสำหรับสร้างพันธะโคเวเลนต์ (แตะเพื่อวางบนกระดาน)
+          </span>
+        </div>
+        <span style="font-size:0.7rem; color:var(--text-secondary);">จุดรอบวง = เวเลนซ์อิเล็กตรอน</span>
+      </div>
+      <div class="tray-scroll" id="bondTrayScroll"></div>
+    </div>
+  </section>
+
+  <!-- =========================================
        MODALS
-       ========================================================= -->
+       ========================================= -->
+  <!-- Single Element Detail Modal -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal-card" id="modalCard">
       <div class="scanline"></div>
       <div class="modal-top-bar">
         <div class="nav-group">
-          <button class="btn" id="prevElBtn">◀ PREV</button>
-          <button class="btn" id="nextElBtn">NEXT ▶</button>
+          <button class="btn" id="prevElBtn">◀ ก่อนหน้า</button>
+          <button class="btn" id="nextElBtn">ถัดไป ▶</button>
         </div>
-        <button class="btn" id="closeModal">✕</button>
+        <button class="btn" id="closeModal">✕ ปิด</button>
       </div>
 
       <div class="atom-showcase">
-        <div class="atom-canvas-wrap" id="atomWrap" title="แตะเพื่อปรับความเร็ววงโคจร">
+        <div class="atom-canvas-wrap" id="atomWrap" title="แตะเพื่อเร่งความเร็ว">
           <canvas id="atomCanvas" width="292" height="292"></canvas>
           <span class="atom-hint" id="atomHint">TAP TO BOOST</span>
         </div>
@@ -154,14 +190,18 @@
 
       <div class="info-grid">
         <div class="info-item">
-          <label>มวลอะตอม</label>
+          <label>มวลอะตอม (u)</label>
           <span id="mMass">1.008</span>
+        </div>
+        <div class="info-item">
+          <label>Valence e⁻ / แขนพันธะ</label>
+          <span id="mValence">1 e⁻ / 1 แขน</span>
         </div>
         <div class="info-item">
           <label>จุดหลอมเหลว / เดือด</label>
           <span id="mMeltBoil">-259 / -253°C</span>
         </div>
-        <div class="info-item">
+        <div class="info-item" style="grid-column: span 3;">
           <label>รัศมีอะตอม / ค่า EN</label>
           <span id="mRadEn">53 pm / 2.20</span>
         </div>
@@ -175,38 +215,40 @@
         <div class="shells-value" id="mShells">1</div>
       </div>
 
-      <div class="fact-box" id="mFact">รายละเอียดธาตุ</div>
+      <div class="fact-box" id="mFact">ข้อมูลน่ารู้</div>
 
       <div class="note-box">
-        <label>📝 สมุดโน้ตส่วนตัว (บันทึกอัตโนมัติในเครื่อง)</label>
+        <label for="elementNoteInput">บันทึกส่วนตัว (บันทึกลงเครื่องอัตโนมัติ):</label>
         <textarea id="elementNoteInput" placeholder="พิมพ์โน้ตช่วยจำสำหรับธาตุนี้..."></textarea>
       </div>
     </div>
   </div>
 
+  <!-- Compare Modal -->
   <div class="modal-backdrop" id="compareBackdrop">
     <div class="modal-card compare-card">
       <div class="modal-top-bar">
-        <span style="font-family:'Courier New',monospace; color:var(--accent); font-weight:bold;">⚖️ ELEMENT COMPARISON</span>
-        <button class="btn" id="closeCompareModal">✕</button>
+        <strong style="color:var(--accent); font-family:'Courier New',monospace;">เปรียบเทียบสมบัติธาตุ</strong>
+        <button class="btn" id="closeCompareModal">✕ ปิด</button>
       </div>
       <div class="compare-grid" id="compareGridContent"></div>
     </div>
   </div>
 
+  <!-- Compound Book Modal -->
   <div class="modal-backdrop" id="bookModal">
     <div class="modal-card">
       <div class="modal-top-bar">
-        <span style="font-family:'Courier New',monospace; color:var(--accent); font-weight:bold;">📖 สารประกอบจริงในธรรมชาติ (≤ 10 อะตอม)</span>
+        <strong style="color:var(--accent); font-family:'Courier New',monospace;">สมุดสารประกอบจริงในระบบ</strong>
         <button class="btn" id="closeBookBtn">✕ ปิด</button>
       </div>
       <div class="compound-search-wrap">
-        <input type="text" id="compoundSearchInput" placeholder="ค้นหาสูตรหรือชื่อสาร เช่น Na2CO3, NaCl, กรด, น้ำ..." autocomplete="off" />
+        <input type="text" id="compoundSearchInput" placeholder="ค้นหาสูตรเคมีหรือชื่อสาร (เช่น H2O, กรด, แอลกอฮอล์)...">
       </div>
       <div class="recipe-list" id="recipeList"></div>
     </div>
   </div>
 
-  <script src="app.js?v=4.9"></script>
+  <script src="app.js"></script>
 </body>
 </html>
