@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SEIKO // Interactive Periodic Table</title>
+  <style>
+    :root {
+      --bg-void: #03060c;
+      --bg-panel: #071124;
+      --bg-card: #0b1933;
+      --border-dim: rgba(56, 189, 248, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.55);
+      --text-main: #e0f2fe;
+      --text-sub: #7dd3fc;
+      --text-muted: #64748b;
+
+      /* เฉดสีน้ำเงิน-คราม สำหรับแยกประเภทธาตุแบบ Deep Focus */
+      --cat-nonmetal: #38bdf8;
+      --cat-noble: #818cf8;
+      --cat-alkali: #0284c7;
+      --cat-alkaline: #0ea5e9;
+      --cat-metalloid: #2dd4bf;
+      --cat-post: #60a5fa;
+      --cat-transition: #3b82f6;
+      --cat-lanthanide: #a78bfa;
+      --cat-actinide: #c084fc;
+      --cat-unknown: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #091833 0%, var(--bg-void) 75%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ส่วนหัว & ช่องค้นหา */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(7, 17, 36, 0.75);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-dim);
+      padding: 12px 18px;
+      border-radius: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-family: 'Courier New', monospace;
+      font-size: 1.25rem;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      opacity: 0.75;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 320px;
+      min-width: 200px;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: #040a17;
+      border: 1px solid var(--border-dim);
+      color: var(--text-main);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--cat-nonmetal);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+    }
+
+    /* แถบปุ่มกรองหมวดหมู่ */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .filter-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cat-nonmetal);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* พื้นที่ตารางธาตุ 18 คอลัมน์ (เลื่อนแนวนอนได้บนจอเล็ก) */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      padding: 8px 4px 20px;
+    }
+
+    .periodic-grid {
+      display: grid;
+      grid-template-columns: repeat(18, minmax(54px, 1fr));
+      grid-template-rows: repeat(10, 62px);
+      gap: 5px;
+      min-width: 1040px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .el-cell {
+      background: var(--bg-card);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      border-top: 2px solid var(--el-color, #38bdf8);
+      border-radius: 8px;
+      padding: 4px 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.25s ease, background 0.2s;
+      user-select: none;
+    }
+
+    .el-cell:hover, .el-cell:active {
+      transform: translateY(-2px) scale(1.05);
+      z-index: 5;
+      background: #10254a;
+      border-color: var(--el-color);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    .el-cell.dimmed {
+      opacity: 0.18;
+      transform: scale(0.96);
+    }
+
+    .el-num {
+      font-size: 0.65rem;
+      color: var(--text-sub);
+      opacity: 0.8;
+      font-family: 'Courier New', monospace;
+    }
+
+    .el-sym {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.05;
+      text-align: center;
+    }
+
+    .el-name {
+      font-size: 0.58rem;
+      color: var(--text-sub);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .series-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      border: 1px dashed rgba(56, 189, 248, 0.15);
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* หน้าต่าง Popup รายละเอียดธาตุ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 5, 10, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, #0b1b38 0%, #050c1a 100%);
+      border: 1px solid var(--border-glow);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(2, 132, 199, 0.2);
+      position: relative;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--border-dim);
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .big-symbol-box {
+      width: 82px;
+      height: 82px;
+      border-radius: 16px;
+      background: #061024;
+      border: 2px solid var(--modal-color, #38bdf8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.18);
+    }
+
+    .big-symbol-box .num {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      font-family: 'Courier New', monospace;
+    }
+
+    .big-symbol-box .sym {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .modal-title h2 {
+      font-size: 1.45rem;
+      color: #fff;
+    }
+
+    .modal-title .th-name {
+      font-size: 1rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .badge-cat {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid var(--modal-color, #38bdf8);
+      color: var(--text-main);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .info-item {
+      background: rgba(3, 8, 18, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.12);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .info-item label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .info-item span {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      font-family: 'Courier New', monospace;
+    }
+
+    .fact-box {
+      background: rgba(14, 116, 144, 0.12);
+      border-left: 3px solid var(--modal-color, #38bdf8);
+      padding: 12px 14px;
+      border-radius: 0 12px 12px 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>SEIKO // PERIODIC TABLE</h1>
+      <span>118 ELEMENTS</span>
+    </div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="ค้นหาธาตุ เช่น Au, ทองคำ, 79..." autocomplete="off" />
+    </div>
+  </header>
+
+  <div class="filter-bar" id="filterBar"></div>
+
+  <div class="table-wrapper">
+    <div class="periodic-grid" id="periodicGrid"></div>
+  </div>
+
+  <!-- หน้าต่างแสดงข้อมูลธาตุ -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card" id="modalCard">
+      <button class="close-btn" id="closeModal">✕</button>
+      <div class="modal-header">
+        <div class="big-symbol-box">
+          <span class="num" id="mNum">1</span>
+          <span class="sym" id="mSym">H</span>
+        </div>
+        <div class="modal-title">
+          <h2 id="mEn">Hydrogen</h2>
+          <div class="th-name" id="mTh">ไฮโดรเจน</div>
+          <span class="badge-cat" id="mCat">อโลหะ</span>
+        </div>
+      </div>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>มวลอะตอม (Atomic Mass)</label>
+          <span id="mMass">1.008</span>
+        </div>
+        <div class="info-item">
+          <label>คาบ / หมู่ (Period / Group)</label>
+          <span id="mPos">1 / 1</span>
+        </div>
+      </div>
+      <div class="fact-box" id="mFact">
+        รายละเอียดและประโยชน์ของธาตุ
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // เสียงคลิกเบาๆ เวลาแตะธาตุ
+    let audioCtx = null;
+    function playTapSound(freq = 520) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.04);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    }
+
+    // หมวดหมู่ธาตุและโทนสีน้ำเงิน-คราม
+    const categories = {
+      all:        { label: 'ทั้งหมด', color: '#38bdf8' },
+      nonmetal:   { label: 'อโลหะ', color: '#38bdf8' },
+      noble:      { label: 'ก๊าซเฉื่อย', color: '#818cf8' },
+      alkali:     { label: 'โลหะแอลคาไล', color: '#0284c7' },
+      alkaline:   { label: 'โลหะแอลคาไลน์เอิร์ท', color: '#0ea5e9' },
+      metalloid:  { label: 'กึ่งโลหะ', color: '#2dd4bf' },
+      post:       { label: 'โลหะหลังทรานซิชัน', color: '#60a5fa' },
+      transition: { label: 'โลหะทรานซิชัน', color: '#3b82f6' },
+      lanthanide: { label: 'แลนทาไนด์', color: '#a78bfa' },
+      actinide:   { label: 'แอกทิไนด์', color: '#c084fc' }
+    };
+
+    // ข้อมูลธาตุทั้ง 118 ธาตุ: [เลขอะตอม, สัญลักษณ์, อังกฤษ, ไทย, มวลอะตอม, หมวดหมู่, คอลัมน์(x), แถว(y), เกร็ดความรู้]
+    const elementsData = [
+      [1,"H","Hydrogen","ไฮโดรเจน","1.008","nonmetal",1,1,"ธาตุที่เบาที่สุดและมีมากที่สุดในเอกภพ เป็นเชื้อเพลิงหลักของดวงอาทิตย์และดาวฤกษ์"],
+      [2,"He","Helium","ฮีเลียม","4.0026","noble",18,1,"ก๊าซเฉื่อยที่เบากว่าอากาศ ใช้บรรจุลูกโป่งและใช้หล่อเย็นแม่เหล็กในเครื่อง MRI"],
+      [3,"Li","Lithium","ลิเทียม","6.94","alkali",1,2,"โลหะที่เบาที่สุด ใช้ทำแบตเตอรี่ลิเทียมไอออนในมือถือและแท็บเล็ต"],
+      [4,"Be","Beryllium","เบริลเลียม","9.0122","alkaline",2,2,"โลหะน้ำหนักเบาแต่แข็งแกร่งมาก ใช้ทำชิ้นส่วนยานอวกาศและกล้องโทรทรรศน์เจมส์ เวบบ์"],
+      [5,"B","Boron","โบรอน","10.81","metalloid",13,2,"ใช้ทำแก้วทนความร้อน (Pyrex) และเป็นส่วนประกอบสำคัญในชุดเกราะกันกระสุน"],
+      [6,"C","Carbon","คาร์บอน","12.011","nonmetal",14,2,"หัวใจสำคัญของสิ่งมีชีวิตทุกชนิด พบได้ทั้งในรูปเพชรที่แข็งที่สุดและแกรไฟต์ในไส้ดินสอ"],
+      [7,"N","Nitrogen","ไนโตรเจน","14.007","nonmetal",15,2,"ก๊าซที่มีมากที่สุดในชั้นบรรยากาศโลก (ประมาณ 78%) ใช้ทำปุ๋ยและไนโตรเจนเหลวแช่แข็ง"],
+      [8,"O","Oxygen","ออกซิเจน","15.999","nonmetal",16,2,"ก๊าซจำเป็นต่อการหายใจของสิ่งมีชีวิต และช่วยให้เกิดการเผาไหม้"],
+      [9,"F","Fluorine","ฟลูออรีน","18.998","nonmetal",17,2,"ธาตุที่ว่องไวต่อปฏิกิริยาเคมีมากที่สุด ใช้ผสมในยาสีฟัน (ฟลูออไรด์) เพื่อป้องกันฟันผุ"],
+      [10,"Ne","Neon","นีออน","20.180","noble",18,2,"ก๊าซเฉื่อยที่เปล่งแสงสีส้มแดงสดใสเมื่อปล่อยกระแสไฟฟ้าผ่าน ใช้ทำป้ายไฟนีออน"],
+      [11,"Na","Sodium","โซเดียม","22.990","alkali",1,3,"โลหะอ่อนที่ทำปฏิกิริยารุนแรงกับน้ำ เมื่อรวมกับคลอรีนจะได้เกลือแกง (NaCl)"],
+      [12,"Mg","Magnesium","แมกนีเซียม","24.305","alkaline",2,3,"โลหะน้ำหนักเบาที่เผาไหม้ให้แสงสว่างจ้ามาก ใช้ทำพลุไฟและโครงสร้างแล็ปท็อป"],
+      [13,"Al","Aluminium","อะลูมิเนียม","26.982","post",13,3,"โลหะที่พบมากที่สุดบนเปลือกโลก น้ำหนักเบา ไม่เป็นสนิม ใช้ทำกระป๋องและตัวเครื่องบิน"],
+      [14,"Si","Silicon","ซิลิคอน","28.085","metalloid",14,3,"หัวใจสำคัญของวงการคอมพิวเตอร์ ใช้ผลิตชิปประมวลผล (CPU) และแผงโซลาร์เซลล์"],
+      [15,"P","Phosphorus","ฟอสฟอรัส","30.974","nonmetal",15,3,"พบใน DNA และกระดูกของมนุษย์ ใช้ทำหัวไม้ขีดไฟและปุ๋ยการเกษตร"],
+      [16,"S","Sulfur","กำมะถัน","32.06","nonmetal",16,3,"อโลหะสีเหลือง พบมากบริเวณภูเขาไฟ ใช้ทำดินปืน ยางรถยนต์ และกรดซัลฟิวริก"],
+      [17,"Cl","Chlorine","คลอรีน","35.45","nonmetal",17,3,"ก๊าซสีเขียวอมเหลือง ใช้ฆ่าเชื้อโรคในน้ำประปาและสระว่ายน้ำ"],
+      [18,"Ar","Argon","อาร์กอน","39.948","noble",18,3,"ก๊าซเฉื่อยที่พบมากที่สุดในอากาศ (เกือบ 1%) ใช้บรรจุในหลอดไฟเพื่อป้องกันไส้หลอดขาด"],
+      [19,"K","Potassium","โพแทสเซียม","39.098","alkali",1,4,"แร่ธาตุสำคัญที่พบมากในกล้วย ช่วยควบคุมการทำงานของเส้นประสาทและกล้ามเนื้อ"],
+      [20,"Ca","Calcium","แคลเซียม","40.078","alkaline",2,4,"ส่วนประกอบหลักของกระดูก ฟัน เปลือกหอย และหินปูน"],
+      [21,"Sc","Scandium","สแคนเดียม","44.956","transition",3,4,"ใช้ผสมอะลูมิเนียมเพื่อทำเฟรมจักรยานแข่งและไม้เบสบอลน้ำหนักเบาพิเศษ"],
+      [22,"Ti","Titanium","ไทเทเนียม","47.867","transition",4,4,"แข็งแกร่งเท่าเหล็กแต่เบากว่า 45% ไม่เป็นสนิม ร่างกายไม่ต่อต้าน จึงใช้ทำข้อต่อเทียม"],
+      [23,"V","Vanadium","วาเนเดียม","50.942","transition",5,4,"ใช้ผสมเหล็กกล้าเพื่อเพิ่มความเหนียวและความทนทาน ทำประแจและเพลาเครื่องยนต์"],
+      [24,"Cr","Chromium","โครเมียม","51.996","transition",6,4,"โลหะเงางาม ใช้ชุบกันสนิมบนชิ้นส่วนรถยนต์และเป็นส่วนผสมหลักของสเตนเลส"],
+      [25,"Mn","Manganese","แมงกานีส","54.938","transition",7,4,"ช่วยเพิ่มความแข็งแกร่งให้เหล็กกล้า และใช้ในถ่านไฟฉายอัลคาไลน์"],
+      [26,"Fe","Iron","เหล็ก","55.845","transition",8,4,"โลหะที่มนุษย์ใช้งานมากที่สุดในโลก และเป็นส่วนประกอบของฮีโมโกลบินในเลือด"],
+      [27,"Co","Cobalt","โคบอลต์","58.933","transition",9,4,"ใช้ทำแม่เหล็กกำลังสูง แบตเตอรี่รถยนต์ไฟฟ้า และให้สีน้ำเงินสดในงานเซรามิก"],
+      [28,"Ni","Nickel","นิกเกิล","58.693","transition",10,4,"โลหะทนการกัดกร่อน ใช้ทำเหรียญกษาปณ์และแบตเตอรี่"],
+      [29,"Cu","Copper","ทองแดง","63.546","transition",11,4,"นำไฟฟ้าและความร้อนได้ดีเยี่ยม ใช้ทำสายไฟและแผงวงจรอิเล็กทรอนิกส์"],
+      [30,"Zn","Zinc","สังกะสี","65.38","transition",12,4,"ใช้เคลือบเหล็กป้องกันสนิม (เหล็กกัลวาไนซ์) และช่วยเสริมภูมิคุ้มกันในร่างกาย"],
+      [31,"Ga","Gallium","แกลเลียม","69.723","post",13,4,"โลหะที่มีจุดหลอมเหลวต่ำมาก (29.7°C) แค่วางบนฝ่ามือก็ละลายกลายเป็นของเหลวได้"],
+      [32,"Ge","Germanium","เจอร์เมเนียม","72.630","metalloid",14,4,"สารกึ่งตัวนำยุคแรกที่ใช้สร้างทรานซิสเตอร์ และใช้ทำเลนส์กล้องอินฟราเรด"],
+      [33,"As","Arsenic","สารหนู","74.922","metalloid",15,4,"กึ่งโลหะที่เป็นพิษร้ายแรง แต่ใช้ในปริมาณน้อยเพื่อผลิตชิปความเร็วสูงและเลเซอร์"],
+      [34,"Se","Selenium","ซีลีเนียม","78.971","nonmetal",16,4,"นำไฟฟ้าได้ดีขึ้นเมื่อโดนแสง ใช้ในเครื่องถ่ายเอกสารและเซลล์แสงอาทิตย์"],
+      [35,"Br","Bromine","โบรมีน","79.904","nonmetal",17,4,"อโลหะชนิดเดียวที่เป็นของเหลวสีน้ำตาลแดงเข้มที่อุณหภูมิห้อง"],
+      [36,"Kr","Krypton","คริปทอน","83.798","noble",18,4,"ก๊าซเฉื่อยที่ใช้ในแฟลชถ่ายภาพความเร็วสูงและเลเซอร์ผ่าตัดดวงตา"],
+      [37,"Rb","Rubidium","รูบิเดียม","85.468","alkali",1,5,"โลหะแอลคาไลที่ไวต่ออากาศมาก ใช้ในนาฬิกาอะตอมความแม่นยำสูง"],
+      [38,"Sr","Strontium","สตรอนเชียม","87.62","alkaline",2,5,"ใช้ทำพลุไฟให้เกิดสีแดงสดใส และใช้ในสีเรืองแสงในที่มืด"],
+      [39,"Y","Yttrium","อิตเทรียม","88.906","transition",3,5,"ใช้ผลิตหลอดไฟ LED สีขาวและหน้าจอแสดงผล"],
+      [40,"Zr","Zirconium","เซอร์โคเนียม","91.224","transition",4,5,"ทนความร้อนและการกัดกร่อนสูง ใช้หุ้มแท่งเชื้อเพลิงในเตาปฏิกรณ์นิวเคลียร์"],
+      [41,"Nb","Niobium","ไนโอเบียม","92.906","transition",5,5,"ใช้ทำแม่เหล็กตัวนำยิ่งยวดในเครื่องเร่งอนุภาคและเครื่องสแกน MRI"],
+      [42,"Mo","Molybdenum","โมลิบดีนัม","95.95","transition",6,5,"มีจุดหลอมเหลวสูงมาก ใช้ทำชิ้นส่วนเครื่องยนต์ไอพ่นและขีปนาวุธ"],
+      [43,"Tc","Technetium","เทคนีเชียม","98","transition",7,5,"ธาตุสังเคราะห์ชนิดแรกที่มนุษย์สร้างขึ้น ใช้ในทางการแพทย์เพื่อสแกนวินิจฉัยโรค"],
+      [44,"Ru","Ruthenium","รูทีเนียม","101.07","transition",8,5,"โลหะหายากตระกูลแพลทินัม ใช้เคลือบหน้าสัมผัสทางไฟฟ้าให้ทนทาน"],
+      [45,"Rh","Rhodium","โรเดียม","102.91","transition",9,5,"โลหะมีค่าที่แพงที่สุดชนิดหนึ่ง สะท้อนแสงได้ดี ใช้ชุบเครื่องประดับทองคำขาว"],
+      [46,"Pd","Palladium","แพลเลเดียม","106.42","transition",10,5,"ดูดซับก๊าซไฮโดรเจนได้เหมือนฟองน้ำ ใช้ในเครื่องฟอกไอเสียรถยนต์"],
+      [47,"Ag","Silver","เงิน","107.87","transition",11,5,"ธาตุที่นำไฟฟ้าและความร้อนได้ดีที่สุดในบรรดาโลหะทั้งหมด"],
+      [48,"Cd","Cadmium","แคดเมียม","112.41","transition",12,5,"โลหะหนักที่เป็นพิษ อดีตเคยใช้ทำแบตเตอรี่ Ni-Cd และเม็ดสีเหลืองสด"],
+      [49,"In","Indium","อินเดียม","114.82","post",13,5,"โลหะนิ่มมาก ใช้ทำสารเคลือบโปร่งใสนำไฟฟ้าบนหน้าจอสัมผัส (Touchscreen) ของแท็บเล็ต"],
+      [50,"Sn","Tin","ดีบุก","118.71","post",14,5,"ใช้เคลือบกระป๋องเหล็กป้องกันสนิม และเป็นส่วนผสมของตะกั่วบัดกรีวงจร"],
+      [51,"Sb","Antimony","พลวง","121.76","metalloid",15,5,"ใช้ผสมตะกั่วในแบตเตอรี่รถยนต์และใช้ทำสารหน่วงการติดไฟ"],
+      [52,"Te","Tellurium","เทลลูเรียม","127.60","metalloid",16,5,"ใช้ทำแผ่นดิสก์บันทึกข้อมูลแบบเขียนซ้ำและแผงโซลาร์เซลล์ประสิทธิภาพสูง"],
+      [53,"I","Iodine","ไอโอดีน","126.90","nonmetal",17,5,"ธาตุอาหารจำเป็นต่อต่อมไทรอยด์ ใช้ทำทิงเจอร์ไอโอดีนใส่แผลฆ่าเชื้อ"],
+      [54,"Xe","Xenon","ซีนอน","131.29","noble",18,5,"ก๊าซเฉื่อยที่ให้แสงสีฟ้าสว่างจ้า ใช้ในไฟหน้ารถยนต์ซีนอนและเครื่องยนต์ไอออนของยานอวกาศ"],
+      [55,"Cs","Cesium","ซีเซียม","132.91","alkali",1,6,"ใช้วัดเวลาในนาฬิกาอะตอมซึ่งเป็นมาตรฐานกำหนดความยาวของ '1 วินาที' ของโลก"],
+      [56,"Ba","Barium","แบเรียม","137.33","alkaline",2,6,"ใช้ทำพลุไฟสีเขียว และใช้ในทางการแพทย์สำหรับให้ผู้ป่วยกลืนเพื่อเอกซเรย์ทางเดินอาหาร"],
+      [57,"La","Lanthanum","แลนทานัม","138.91","lanthanide",4,9,"ต้นตระกูลแลนทาไนด์ ใช้ทำเลนส์กล้องถ่ายรูปคุณภาพสูงและแบตเตอรี่รถไฮบริด"],
+      [58,"Ce","Cerium","ซีเรียม","140.12","lanthanide",5,9,"ใช้ทำหินไฟแช็กที่เกิดประกายไฟเมื่อขูด และใช้ขัดผิวกระจกเลนส์"],
+      [59,"Pr","Praseodymium","เพรซีโอดิเมียม","140.91","lanthanide",6,9,"ใช้ทำแว่นตากันแสงจ้าสำหรับช่างเชื่อมโลหะและช่างเป่าแก้ว"],
+      [60,"Nd","Neodymium","นีโอดิเมียม","144.24","lanthanide",7,9,"หัวใจสำคัญของ 'แม่เหล็กนีโอดิเมียม' ที่แรงที่สุด ใช้ในหูฟัง ลำโพง และมอเตอร์รถ EV"],
+      [61,"Pm","Promethium","โพรมีเทียม","145","lanthanide",8,9,"ธาตุกัมมันตรังสีหายากในกลุ่มแลนทาไนด์ ใช้ทำแบตเตอรี่นิวเคลียร์ขนาดจิ๋ว"],
+      [62,"Sm","Samarium","ซาแมเรียม","150.36","lanthanide",9,9,"ใช้ทำแม่เหล็กที่ทนความร้อนสูงมากโดยไม่สูญเสียอำนาจแม่เหล็ก"],
+      [63,"Eu","Europium","ยูโรเพียม","151.96","lanthanide",10,9,"สารเรืองแสงสีแดง ใช้ป้องกันการปลอมแปลงในธนบัตรยูโรและหน้าจอทีวี"],
+      [64,"Gd","Gadolinium","แกโดลิเนียม","157.25","lanthanide",11,9,"ใช้ฉีดเข้าเส้นเลือดเพื่อช่วยให้ภาพสแกน MRI ชัดเจนขึ้น"],
+      [65,"Tb","Terbium","เทอร์เบียม","158.93","lanthanide",12,9,"ให้สารเรืองแสงสีเขียวสดในหลอดประหยัดไฟและหน้าจอแสดงผล"],
+      [66,"Dy","Dysprosium","ดิสโพรเซียม","162.50","lanthanide",13,9,"ช่วยเพิ่มความทนทานให้แม่เหล็กในกังหันลมผลิตไฟฟ้าและมอเตอร์รถยนต์ไฟฟ้า"],
+      [67,"Ho","Holmium","โฮลเมียม","164.93","lanthanide",14,9,"ธาตุที่มีสมบัติทางแม่เหล็กสูงที่สุด ใช้ในเลเซอร์ผ่าตัดที่แม่นยำ"],
+      [68,"Er","Erbium","เออร์เบียม","167.26","lanthanide",15,9,"ใช้ขยายสัญญาณแสงในสายเคเบิลใยแก้วนำแสง (Fiber Optic) สำหรับอินเทอร์เน็ตความเร็วสูง"],
+      [69,"Tm","Thulium","ทูเลียม","168.93","lanthanide",16,9,"ใช้เป็นแหล่งกำเนิดรังสีในเครื่องเอกซเรย์แบบพกพา"],
+      [70,"Yb","Ytterbium","อิตเทอร์เบียม","173.05","lanthanide",17,9,"ใช้ในนาฬิกาอะตอมรุ่นใหม่และเลเซอร์อุตสาหกรรมกำลังสูง"],
+      [71,"Lu","Lutetium","ลูทีเชียม","174.97","lanthanide",18,9,"ธาตุสุดท้ายในกลุ่มแลนทาไนด์ ใช้เป็นตัวเร่งปฏิกิริยาในโรงกลั่นน้ำมัน"],
+      [72,"Hf","Hafnium","แฮฟเนียม","178.49","transition",4,6,"ดูดซับนิวตรอนได้ดีเยี่ยม ใช้ทำแท่งควบคุมในเรือดำน้ำพลังงานนิวเคลียร์"],
+      [73,"Ta","Tantalum","แทนทาลัม","180.95","transition",5,6,"ทนกรดได้เกือบทุกชนิด ใช้ทำตัวเก็บประจุ (Capacitor) ขนาดจิ๋วในสมาร์ทโฟน"],
+      [74,"W","Tungsten","ทังสเตน","183.84","transition",6,6,"โลหะที่มีจุดหลอมเหลวสูงที่สุดในโลก (3,422°C) ใช้ทำไส้หลอดไฟและหัวเจาะ"],
+      [75,"Re","Rhenium","รีเนียม","186.21","transition",7,6,"ทนความร้อนสุดขีด ใช้ทำใบพัดกังหันในเครื่องยนต์เครื่องบินไอพ่น"],
+      [76,"Os","Osmium","ออสเมียม","190.23","transition",8,6,"ธาตุที่มีความหนาแน่นสูงที่สุดในโลก หนักกว่าตะกั่วเกือบ 2 เท่า"],
+      [77,"Ir","Iridium","อิริเดียม","192.22","transition",9,6,"โลหะทนการกัดกร่อนสูง พบมากในชั้นหินยุคไดโนเสาร์สูญพันธุ์ซึ่งมาจากอุกกาบาต"],
+      [78,"Pt","Platinum","แพลทินัม","195.08","transition",10,6,"โลหะมีค่าหายาก ทนทานสูง ใช้ทำเครื่องประดับและตัวเร่งปฏิกิริยา"],
+      [79,"Au","Gold","ทองคำ","196.97","transition",11,6,"ไม่เป็นสนิม ไม่หมอง นำไฟฟ้าดี ใช้ทำเครื่องประดับและขั้วต่อชิปคอมพิวเตอร์"],
+      [80,"Hg","Mercury","ปรอท","200.59","transition",12,6,"โลหะชนิดเดียวที่เป็นของเหลวที่อุณหภูมิห้อง อดีตใช้ในเทอร์โมมิเตอร์วัดไข้"],
+      [81,"Tl","Thallium","แทลเลียม","204.38","post",13,6,"โลหะอ่อนสีเทาที่เป็นพิษสูง ใช้ในอุปกรณ์ตรวจจับรังสีอินฟราเรด"],
+      [82,"Pb","Lead","ตะกั่ว","207.2","post",14,6,"โลหะหนักเนื้ออ่อน ใช้ทำแบตเตอรี่รถยนต์และแผ่นกำบังรังสีเอกซ์"],
+      [83,"Bi","Bismuth","บิสมัท","208.98","post",15,6,"เมื่อตกผลึกจะเกิดชั้นออกไซด์สะท้อนแสงเป็นสีรุ้งสวยงามเหมือนงานศิลปะไซไฟ"],
+      [84,"Po","Polonium","พอโลเนียม","209","metalloid",16,6,"ธาตุกัมมันตรังสีหายากที่ค้นพบโดย มารี กูรี ใช้กำจัดไฟฟ้าสถิตในโรงงาน"],
+      [85,"At","Astatine","แอสทาทีน","210","metalloid",17,6,"ธาตุที่หายากที่สุดชนิดหนึ่งในธรรมชาติ มีอยู่ในเปลือกโลกทั้งหมดไม่ถึง 1 กรัม"],
+      [86,"Rn","Radon","เรดอน","222","noble",18,6,"ก๊าซเฉื่อยกัมมันตรังสี ไม่มีสี ไม่มีกลิ่น ที่ระเหยขึ้นมาจากพื้นดินและหิน"],
+      [87,"Fr","Francium","แฟรนเซียม","223","alkali",1,7,"โลหะแอลคาไลที่หายากและไม่เสถียรมาก สลายตัวภายในเวลาเพียงไม่กี่นาที"],
+      [88,"Ra","Radium","เรเดียม","226","alkaline",2,7,"ธาตุกัมมันตรังสีที่เรืองแสงสีฟ้าจางๆ ในความมืด ค้นพบโดย มารี และ ปิแอร์ กูรี"],
+      [89,"Ac","Actinium","แอกทิเนียม","227","actinide",4,10,"ต้นตระกูลแอกทิไนด์ แผ่รังสีกัมมันตรังสีแรงและเรืองแสงสีฟ้าในที่มืด"],
+      [90,"Th","Thorium","ทอเรียม","232.04","actinide",5,10,"ตั้งชื่อตามเทพเจ้าธอร์ ใช้เป็นเชื้อเพลิงทางเลือกในโรงไฟฟ้านิวเคลียร์ยุคใหม่"],
+      [91,"Pa","Protactinium","โพรแทกทิเนียม","231.04","actinide",6,10,"ธาตุกัมมันตรังสีหายากและมีพิษสูง ใช้ในงานวิจัยทางวิทยาศาสตร์เท่านั้น"],
+      [92,"U","Uranium","ยูเรเนียม","238.03","actinide",7,10,"เชื้อเพลิงหลักในโรงไฟฟ้านิวเคลียร์และเรือดำน้ำพลังงานนิวเคลียร์"],
+      [93,"Np","Neptunium","เนปทูเนียม","237","actinide",8,10,"ธาตุหลังยูเรเนียมชนิดแรกที่สังเคราะห์ขึ้น ตั้งชื่อตามดาวเนปจูน"],
+      [94,"Pu","Plutonium","พลูโทเนียม","244","actinide",9,10,"ใช้เป็นแหล่งพลังงานความร้อนให้ยานอวกาศที่เดินทางไปไกลจากดวงอาทิตย์ เช่น ยาน Voyager"],
+      [95,"Am","Americium","อะเมริเซียม","243","actinide",10,10,"ธาตุสังเคราะห์ที่มีอยู่ในบ้านแทบทุกหลัง เพราะใช้ใน 'เครื่องตรวจจับควันไฟ' (Smoke Detector)"],
+      [96,"Cm","Curium","คูเรียม","247","actinide",11,10,"ตั้งชื่อเพื่อเป็นเกียรติแก่ มารี และ ปิแอร์ กูรี ใช้ในเครื่องวิเคราะห์หินบนดาวอังคาร"],
+      [97,"Bk","Berkelium","เบอร์คีเลียม","247","actinide",12,10,"สังเคราะห์ขึ้นครั้งแรกที่มหาวิทยาลัยแคลิฟอร์เนีย เบิร์กลีย์"],
+      [98,"Cf","Californium","แคลิฟอร์เนียม","251","actinide",13,10,"ปล่อยอนุภาคนิวตรอนออกมาจำนวนมาก ใช้ในการเริ่มต้นเดินเครื่องปฏิกรณ์นิวเคลียร์"],
+      [99,"Es","Einsteinium","ไอน์สไตเนียม","252","actinide",14,10,"ตั้งชื่อตาม อัลเบิร์ต ไอน์สไตน์ ค้นพบครั้งแรกในเศษซากจากการทดลองระเบิดไฮโดรเจน"],
+      [100,"Fm","Fermium","เฟอร์เมียม","257","actinide",15,10,"ตั้งชื่อตาม เอนริโก แฟร์มี นักฟิสิกส์ผู้สร้างเตาปฏิกรณ์นิวเคลียร์เครื่องแรกของโลก"],
+      [101,"Md","Mendelevium","เมนเดลีเวียม","258","actinide",16,10,"ตั้งชื่อตาม ดมิทรี เมนเดเลเยฟ บิดาผู้คิดค้นตารางธาตุ"],
+      [102,"No","Nobelium","โนเบเลียม","259","actinide",17,10,"ตั้งชื่อตาม อัลเฟรด โนเบล ผู้ก่อตั้งรางวัลโนเบล"],
+      [103,"Lr","Lawrencium","ลอว์เรนเซียม","266","actinide",18,10,"ธาตุสุดท้ายในกลุ่มแอกทิไนด์ ตั้งชื่อตาม เออร์เนสต์ ลอว์เรนซ์ ผู้ประดิษฐ์เครื่องไซโคลตรอน"],
+      [104,"Rf","Rutherfordium","รัทเทอร์ฟอร์เดียม","267","transition",4,7,"ธาตุสังเคราะห์กัมมันตรังสี ตั้งชื่อตาม เออร์เนสต์ รัทเทอร์ฟอร์ด บิดาแห่งฟิสิกส์นิวเคลียร์"],
+      [105,"Db","Dubnium","ดุบเนียม","268","transition",5,7,"ตั้งชื่อตามเมืองดุบนาในรัสเซีย ซึ่งเป็นศูนย์วิจัยนิวเคลียร์สำคัญ"],
+      [106,"Sg","Seaborgium","ซีบอร์เกียม","269","transition",6,7,"ตั้งชื่อตาม เกล็นน์ ซีบอร์ก นักเคมีผู้ค้นพบธาตุใหม่ถึง 10 ชนิด"],
+      [107,"Bh","Bohrium","โบห์เรียม","270","transition",7,7,"ตั้งชื่อตาม นีลส์ บอห์ร นักฟิสิกส์ผู้วางรากฐานแบบจำลองอะตอมและกลศาสตร์ควอนตัม"],
+      [108,"Hs","Hassium","แฮสเซียม","277","transition",8,7,"สังเคราะห์ขึ้นในห้องปฏิบัติการที่รัฐเฮ็สเซิน ประเทศเยอรมนี"],
+      [109,"Mt","Meitnerium","ไมต์เนอเรียม","278","transition",9,7,"ตั้งชื่อตาม ลีเซอ ไมต์เนอร์ นักฟิสิกส์หญิงผู้ร่วมค้นพบปฏิกิริยานิวเคลียร์ฟิชชัน"],
+      [110,"Ds","Darmstadtium","ดาร์มสตัดเทียม","281","transition",10,7,"ค้นพบที่เมืองดาร์มสตัดท์ ประเทศเยอรมนี มีอายุสั้นเพียงเสี้ยววินาที"],
+      [111,"Rg","Roentgenium","เรินต์เกเนียม","282","transition",11,7,"ตั้งชื่อตาม วิลเฮล์ม เรินต์เกน ผู้ค้นพบรังสีเอกซ์ (X-ray)"],
+      [112,"Cn","Copernicium","โคเปอร์นิเซียม","285","transition",12,7,"ตั้งชื่อตาม นิโคเลาส์ โคเปอร์นิคัส นักดาราศาสตร์ผู้เสนอว่าโลกโคจรรอบดวงอาทิตย์"],
+      [113,"Nh","Nihonium","นิโฮเนียม","286","post",13,7,"ธาตุแรกที่ค้นพบโดยนักวิทยาศาสตร์ชาวเอเชีย (ญี่ปุ่น) คำว่า 'นิฮง' แปลว่าประเทศญี่ปุ่น"],
+      [114,"Fl","Flerovium","ฟลีโรเวียม","289","post",14,7,"ธาตุหนักยิ่งยวดที่สังเคราะห์ขึ้นในห้องปฏิบัติการและสลายตัวเร็วมาก"],
+      [115,"Mc","Moscovium","มอสโกเวียม","290","post",15,7,"ตั้งชื่อตามแคว้นมอสโก ประเทศรัสเซีย"],
+      [116,"Lv","Livermorium","ลิเวอร์มอเรียม","293","post",16,7,"ตั้งชื่อตามห้องปฏิบัติการแห่งชาติลอว์เรนซ์ ลิเวอร์มอร์ ในสหรัฐอเมริกา"],
+      [117,"Ts","Tennessine","เทนเนสซีน","294","post",17,7,"ตั้งชื่อตามรัฐเทนเนสซี สหรัฐอเมริกา ซึ่งเป็นที่ตั้งของห้องปฏิบัติการโอ๊กริดจ์"],
+      [118,"Og","Oganesson","โอกาเนสซอน","294","noble",18,7,"ธาตุตัวสุดท้ายในตารางธาตุปัจจุบัน (เลขอะตอม 118) หนักที่สุดและสังเคราะห์ได้ยากที่สุด"]
+    ];
+
+    const filterBar = document.getElementById('filterBar');
+    const periodicGrid = document.getElementById('periodicGrid');
+    const searchInput = document.getElementById('searchInput');
+    let currentFilter = 'all';
+
+    // สร้างปุ่มกรองหมวดหมู่
+    Object.entries(categories).forEach(([key, info]) => {
+      const btn = document.createElement('button');
+      btn.className = 'filter-btn' + (key === 'all' ? ' active' : '');
+      btn.dataset.cat = key;
+      btn.innerHTML = `<span class="dot" style="background:${info.color}"></span>${info.label}`;
+      btn.addEventListener('click', () => {
+        playTapSound(420);
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = key;
+        applyFilterAndSearch();
+      });
+      filterBar.appendChild(btn);
+    });
+
+    // ป้ายบอกตำแหน่ง Lanthanide & Actinide ในตารางหลัก
+    const laPlaceholder = document.createElement('div');
+    laPlaceholder.className = 'series-label';
+    laPlaceholder.style.gridColumn = 3;
+    laPlaceholder.style.gridRow = 6;
+    laPlaceholder.textContent = '57-71';
+    periodicGrid.appendChild(laPlaceholder);
+
+    const acPlaceholder = document.createElement('div');
+    acPlaceholder.className = 'series-label';
+    acPlaceholder.style.gridColumn = 3;
+    acPlaceholder.style.gridRow = 7;
+    acPlaceholder.textContent = '89-103';
+    periodicGrid.appendChild(acPlaceholder);
+
+    // สร้างช่องธาตุทั้ง 118 ช่อง
+    const cellElements = [];
+    elementsData.forEach(el => {
+      const [num, sym, en, th, mass, cat, col, row, fact] = el;
+      const color = categories[cat]?.color || '#38bdf8';
+
+      const cell = document.createElement('div');
+      cell.className = 'el-cell';
+      cell.style.gridColumn = col;
+      cell.style.gridRow = row;
+      cell.style.setProperty('--el-color', color);
+      cell.innerHTML = `
+        <span class="el-num">${num}</span>
+        <span class="el-sym">${sym}</span>
+        <span class="el-name">${en}</span>
+      `;
+
+      cell.addEventListener('click', () => {
+        playTapSound(580);
+        openModal(el, color);
+      });
+
+      periodicGrid.appendChild(cell);
+      cellElements.push({ cell, el });
+    });
+
+    // ฟังก์ชันค้นหาและกรองหมวดหมู่
+    function applyFilterAndSearch() {
+      const q = searchInput.value.trim().toLowerCase();
+      cellElements.forEach(({ cell, el }) => {
+        const [num, sym, en, th, , cat] = el;
+        const matchCat = currentFilter === 'all' || cat === currentFilter;
+        const matchSearch = !q ||
+          String(num) === q ||
+          sym.toLowerCase().includes(q) ||
+          en.toLowerCase().includes(q) ||
+          th.includes(q);
+
+        if (matchCat && matchSearch) {
+          cell.classList.remove('dimmed');
+        } else {
+          cell.classList.add('dimmed');
+        }
+      });
+    }
+
+    searchInput.addEventListener('input', applyFilterAndSearch);
+
+    // ควบคุม Popup รายละเอียดธาตุ
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalCard = document.getElementById('modalCard');
+    const closeModal = document.getElementById('closeModal');
+
+    function openModal(el, color) {
+      const [num, sym, en, th, mass, cat, col, row, fact] = el;
+      modalCard.style.setProperty('--modal-color', color);
+      document.getElementById('mNum').textContent = num;
+      document.getElementById('mSym').textContent = sym;
+      document.getElementById('mEn').textContent = en;
+      document.getElementById('mTh').textContent = th;
+      document.getElementById('mCat').textContent = categories[cat]?.label || cat;
+      document.getElementById('mMass').textContent = mass;
+
+      // คำนวณคาบและหมู่แสดงผล
+      const period = row > 7 ? (row - 3) : row;
+      const group = row > 7 ? 'f-block' : col;
+      document.getElementById('mPos').textContent = `คาบ ${period} / หมู่ ${group}`;
+      document.getElementById('mFact').textContent = fact;
+
+      modalBackdrop.classList.add('open');
+    }
+
+    closeModal.addEventListener('click', () => {
+      playTapSound(350);
+      modalBackdrop.classList.remove('open');
+    });
+
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) {
+        modalBackdrop.classList.remove('open');
+      }
+    });
+  </script>
+</body>
+</html>
