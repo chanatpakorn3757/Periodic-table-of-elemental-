@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // 2. ฐานข้อมูลธาตุ 118 ตัว + VALENCE & COVALENT ARMS
+  // 2. ฐานข้อมูลธาตุ 118 ตัว + VALENCE & EXPANDED OCTET
   // ==========================================
   const categories = {
     all:        { label: 'ทั้งหมด', varName: '--accent' },
@@ -266,26 +266,27 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   function getValenceInfo(el) {
-    const [Z, , , , , , col] = el;
-    if (Z === 1) return { valenceE: 1, maxBonds: 1, targetOctet: 2, note: '1 แขน (ครบ 2)' };
-    if (Z === 2) return { valenceE: 2, maxBonds: 0, targetOctet: 2, note: '0 แขน (เฉื่อย)' };
+    const [Z, , , , , , col, row] = el;
+    if (Z === 1) return { valenceE: 1, maxBonds: 1, targetOctet: 2, canExpand: false, note: '1 แขน (ครบ 2)' };
+    if (Z === 2) return { valenceE: 2, maxBonds: 0, targetOctet: 2, canExpand: false, note: '0 แขน (เฉื่อย)' };
 
+    const canExpand = row >= 3; // คาบที่ 3 ขึ้นไปสามารถขยายออกเตตได้ (เช่น PCl5, SF6, XeF4)
     const mainGroupMap = {
       1:  { valenceE: 1, maxBonds: 1 },
       2:  { valenceE: 2, maxBonds: 2 },
       13: { valenceE: 3, maxBonds: 3 },
       14: { valenceE: 4, maxBonds: 4 },
-      15: { valenceE: 5, maxBonds: 3 },
-      16: { valenceE: 6, maxBonds: 2 },
-      17: { valenceE: 7, maxBonds: 1 },
-      18: { valenceE: 8, maxBonds: 0 }
+      15: { valenceE: 5, maxBonds: canExpand ? 5 : 3 },
+      16: { valenceE: 6, maxBonds: canExpand ? 6 : 2 },
+      17: { valenceE: 7, maxBonds: canExpand ? 7 : 1 },
+      18: { valenceE: 8, maxBonds: canExpand ? 6 : 0 }
     };
 
     if (mainGroupMap[col]) {
       const info = mainGroupMap[col];
-      return { ...info, targetOctet: 8, note: `${info.maxBonds} แขน` };
+      return { ...info, targetOctet: 8, canExpand, note: canExpand && col >= 15 ? `สูงสุด ${info.maxBonds} แขน` : `${info.maxBonds} แขน` };
     }
-    return { valenceE: 2, maxBonds: 2, targetOctet: 8, note: 'หลายค่า (โลหะ)' };
+    return { valenceE: 2, maxBonds: 2, targetOctet: 8, canExpand: true, note: 'หลายค่า (โลหะ)' };
   }
 
   const elementBySym = {};
@@ -297,6 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
       valenceE: vInfo.valenceE,
       maxBonds: vInfo.maxBonds,
       targetOctet: vInfo.targetOctet,
+      canExpand: vInfo.canExpand,
       valenceNote: vInfo.note
     };
   });
@@ -897,12 +899,11 @@ document.addEventListener('DOMContentLoaded', () => {
     'H2O2': { name: 'ไฮโดรเจนเปอร์ออกไซด์', desc: 'ไดไฮโดรเจนไดออกไซด์ น้ำยาล้างแผลและสารฟอกขาว' },
     'CO': { name: 'คาร์บอนมอนอกไซด์', desc: 'คาร์บอนโมโนออกไซด์ ก๊าซพิษจากการเผาไหม้ไม่สมบูรณ์' },
     'CO2': { name: 'คาร์บอนไดออกไซด์', desc: 'ก๊าซเรือนกระจกและวัตถุดิบสังเคราะห์แสงของพืช' },
+    'BF3': { name: 'โบรอนไตรฟลูออไรด์', desc: 'ก๊าซไม่มีสี รูปร่างสามเหลี่ยมแบนราบ (120°)' },
+    'PCl5': { name: 'ฟอสฟอรัสเพนตะคลอไรด์', desc: 'โมเลกุลขยายออกเตต รูปร่างพีระมิดคู่ฐานสามเหลี่ยม' },
     'NO': { name: 'ไนตริกออกไซด์', desc: 'ไนโตรเจนโมโนออกไซด์ สารสื่อประสาทและขยายหลอดเลือด' },
     'NO2': { name: 'ไนโตรเจนไดออกไซด์', desc: 'ก๊าซพิษสีน้ำตาลแดงจากท่อไอเสียรถยนต์' },
     'N2O': { name: 'ก๊าซหัวเราะ (ไนตรัสออกไซด์)', desc: 'ไดไนโตรเจนโมโนออกไซด์ ใช้เป็นยาสลบในทางการแพทย์' },
-    'N2O3': { name: 'ไดไนโตรเจนไตรออกไซด์', desc: 'ของเหลวสีน้ำเงินเข้มที่อุณหภูมิต่ำ' },
-    'N2O4': { name: 'ไดไนโตรเจนเตตระออกไซด์', desc: 'ตัวออกซิไดซ์สำคัญในเชื้อเพลิงจรวด' },
-    'N2O5': { name: 'ไดไนโตรเจนเพนตะออกไซด์', desc: 'แอนไฮไดรด์ของกรดไนตริก' },
     'SO2': { name: 'ซัลเฟอร์ไดออกไซด์', desc: 'ก๊าซจากภูเขาไฟ สาเหตุของฝนกรด' },
     'SO3': { name: 'ซัลเฟอร์ไตรออกไซด์', desc: 'สารตั้งต้นหลักในการผลิตกรดกำมะถัน' },
     'SiO2': { name: 'ซิลิกา (ทราย / ควอตซ์)', desc: 'ซิลิคอนไดออกไซด์ วัตถุดิบหลักในการผลิตแก้วและชิป' },
@@ -910,15 +911,11 @@ document.addEventListener('DOMContentLoaded', () => {
     'C2H2': { name: 'อะเซทิลีน (Acetylene)', desc: 'ไดคาร์บอนไดไฮไดรด์ ก๊าซเชื้อเพลิงสำหรับเชื่อมโลหะ' },
     'C2H4': { name: 'เอทิลีน (Ethylene)', desc: 'ไดคาร์บอนเตตระไฮไดรด์ ฮอร์โมนพืชเร่งการสุกของผลไม้' },
     'C2H6': { name: 'อีเทน (Ethane)', desc: 'ไดคาร์บอนเฮกซะไฮไดรด์ วัตถุดิบผลิตพลาสติกโพลีเอทิลีน' },
-    'C3H4': { name: 'โพรไพน์ (Propyne)', desc: 'ไตรคาร์บอนเตตระไฮไดรด์ เชื้อเพลิงจรวดชนิดพิเศษ' },
-    'C3H6': { name: 'โพรพิลีน (Propylene)', desc: 'ไตรคาร์บอนเฮกซะไฮไดรด์ สารตั้งต้นพลาสติก PP' },
     'CH4O': { name: 'เมทานอล (แอลกอฮอล์ไม้)', desc: 'CH₃OH ตัวทำละลายและเชื้อเพลิง (เป็นพิษห้ามดื่ม)' },
     'C2H6O': { name: 'เอทานอล (แอลกอฮอล์)', desc: 'C₂H₅OH แอลกอฮอล์ฆ่าเชื้อและเชื้อเพลิงแก๊สโซฮอล์' },
     'CH2O': { name: 'ฟอร์มาลดีไฮด์ (ฟอร์มาลิน)', desc: 'น้ำยาดองศพและสารตั้งต้นเรซิน' },
     'CH2O2': { name: 'กรดฟอร์มิก (กรดมด)', desc: 'HCOOH กรดที่พบในเหล็กไนของมดและผึ้ง' },
     'C2H4O2': { name: 'กรดอะซิติก (น้ำส้มสายชู)', desc: 'CH₃COOH กรดอินทรีย์ให้รสเปรี้ยวในอาหาร' },
-    'C3H6O': { name: 'อะซิโตน (Acetone)', desc: 'น้ำยาล้างเล็บและตัวทำละลายอินทรีย์' },
-    'CH4N2O': { name: 'ยูเรีย (Urea)', desc: 'ปุ๋ยไนโตรเจนสูตรเข้มข้นและสารในปัสสาวะ' },
     'CHCl3': { name: 'คลอโรฟอร์ม', desc: 'ยาสลบในอดีตและตัวทำละลายในห้องแล็บ' },
     'CCl4': { name: 'คาร์บอนเตตระคลอไรด์', desc: 'น้ำยาดับเพลิงและสารทำความเย็นในอดีต' },
     'HF': { name: 'กรดไฮโดรฟลูออริก', desc: 'ไฮโดรเจนโมโนฟลูออไรด์ กรดกัดแก้วที่มีฤทธิ์กัดกร่อนสูง' },
@@ -930,35 +927,10 @@ document.addEventListener('DOMContentLoaded', () => {
     'PH3': { name: 'ฟอสฟีน (Phosphine)', desc: 'ฟอสฟอรัสไตรไฮไดรด์ ก๊าซพิษใช้รมควันกำจัดแมลงในไซโลข้าว' },
     'HNO3': { name: 'กรดไนตริก (กรดดินประสิว)', desc: 'กรดแก่ใช้กัดโลหะ ผลิตปุ๋ย และวัตถุระเบิด' },
     'H2SO4': { name: 'กรดซัลฟิวริก (กรดกำมะถัน)', desc: 'กรดในแบตเตอรี่รถยนต์ ราชาแห่งสารเคมีอุตสาหกรรม' },
-    'H2CO3': { name: 'กรดคาร์บอนิก', desc: 'กรดอ่อนในน้ำอัดลมและน้ำโซดา' },
-    'H3PO4': { name: 'กรดฟอสฟอริก', desc: 'สารให้รสเปรี้ยวซ่าในน้ำโคล่าและปุ๋ยฟอสเฟต' },
     'NaOH': { name: 'โซดาไฟ (โซเดียมไฮดรอกไซด์)', desc: 'เบสแก่ใช้ทำสบู่ กระดาษ และล้างท่ออุดตัน' },
-    'KOH': { name: 'โพแทสเซียมไฮดรอกไซด์', desc: 'เบสแก่ใช้ทำสบู่เหลวและแบตเตอรี่อัลคาไลน์' },
-    'CaH2O2': { name: 'ปูนขาวละลายน้ำ (Ca(OH)₂)', desc: 'แคลเซียมไฮดรอกไซด์ (น้ำปูนใส)' },
     'NaCl': { name: 'เกลือแกง (โซเดียมคลอไรด์)', desc: 'ผลึกไอออนิกที่จำเป็นต่อร่างกายและปรุงรสอาหาร' },
-    'KCl': { name: 'โพแทสเซียมคลอไรด์', desc: 'เกลือแร่ทดแทนโซเดียมและปุ๋ยโพแทช' },
-    'NaF': { name: 'โซเดียมฟลูออไรด์', desc: 'สารป้องกันฟันผุในยาสีฟันและน้ำประปา' },
-    'CaCl2': { name: 'แคลเซียมคลอไรด์', desc: 'สารดูดความชื้นและละลายน้ำแข็งบนถนน' },
-    'MgCl2': { name: 'แมกนีเซียมคลอไรด์ (ดีเกลือฝรั่ง)', desc: 'ใช้ทำเต้าหู้และสกัดโลหะแมกนีเซียม' },
-    'AgBr': { name: 'ซิลเวอร์โบรไมด์', desc: 'สารไวแสงที่ใช้เคลือบฟิล์มถ่ายรูป' },
-    'AgI': { name: 'ซิลเวอร์ไอโอไดด์', desc: 'สารตั้งต้นทำฝนเทียม (ฝนหลวง) เพื่อช่วยควบแน่นเมฆ' },
-    'CaO': { name: 'ปูนเผา / ปูนขาว', desc: 'แคลเซียมโมโนออกไซด์ ใช้ในอุตสาหกรรมก่อสร้าง' },
-    'MgO': { name: 'แมกนีเซียมออกไซด์', desc: 'ผงทนไฟและยาลดกรดในกระเพาะอาหาร' },
-    'Fe2O3': { name: 'สนิมเหล็ก (เฮมาไทต์)', desc: 'ไดเหล็กไตรออกไซด์ สินแร่เหล็กสีน้ำตาลแดง' },
-    'Fe3O4': { name: 'แร่แมกนีไทต์', desc: 'ไตรเหล็กเตตระออกไซด์ แร่เหล็กแม่เหล็กธรรมชาติ' },
-    'Al2O3': { name: 'อะลูมินา / ทับทิม / ไพลิน', desc: 'ไดอะลูมิเนียมไตรออกไซด์ ผลึกแข็งระดับ 9 รองจากเพชร' },
-    'TiO2': { name: 'ไทเทเนียมไดออกไซด์', desc: 'เม็ดสีขาวสว่างในสีทาบ้านและครีมกันแดด' },
-    'ZnO': { name: 'ซิงก์ออกไซด์', desc: 'ส่วนผสมในครีมกันแดด คาลาไมน์แก้คัน และยางรถยนต์' },
-    'CuO': { name: 'คอปเปอร์(II) ออกไซด์', desc: 'ผงสีดำใช้ทำเซรามิกและแบตเตอรี่' },
     'CaCO3': { name: 'หินปูน / หินอ่อน / เปลือกหอย', desc: 'แคลเซียมคาร์บอเนต' },
-    'NaHCO3': { name: 'เบกกิ้งโซดา (ผงฟู)', desc: 'โซเดียมไบคาร์บอเนต ใช้ทำขนมอบและดับกลิ่น' },
-    'Na2CO3': { name: 'โซดาแอช (โซเดียมคาร์บอเนต)', desc: 'ใช้ผลิตกระจกแก้วและผงซักฟอก' },
-    'CaSO4': { name: 'ยิปซัม / ปูนปลาสเตอร์', desc: 'แคลเซียมซัลเฟต ใช้ทำฝ้าเพดานและเฝือก' },
-    'NH4NO3': { name: 'แอมโมเนียมไนเตรต', desc: 'ปุ๋ยไนโตรเจนสูงและวัตถุระเบิดในเหมือง' },
-    'KNO3': { name: 'ดินประสิว (โพแทสเซียมไนเตรต)', desc: 'ส่วนผสมสำคัญของดินปืน พลุ และปุ๋ย' },
-    'SiC': { name: 'ซิลิคอนคาร์ไบด์ (คาร์บอรันดัม)', desc: 'ผลึกแข็งพิเศษสำหรับทำกระดาษทรายและเซมิคอนดักเตอร์' },
-    'SF6': { name: 'ซัลเฟอร์เฮกซะฟลูออไรด์', desc: 'ก๊าซหนักกว่าอากาศ 5 เท่า ทำให้เสียงทุ้มต่ำมากเมื่อสูดดม' },
-    'UF6': { name: 'ยูเรเนียมเฮกซะฟลูออไรด์', desc: 'สารประกอบที่ใช้ในกระบวนการเสริมสมรรถนะเชื้อเพลิงนิวเคลียร์' }
+    'SF6': { name: 'ซัลเฟอร์เฮกซะฟลูออไรด์', desc: 'ก๊าซหนักกว่าอากาศ 5 เท่า รูปร่างทรงแปดหน้า (Octahedral)' }
   };
 
   function parseFormulaToAtoms(formulaStr) {
@@ -1460,15 +1432,20 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // =========================================================================
-  // 8. COVALENT BOND LAB ENGINE (สร้างแขนพันธะเดี่ยว / คู่ / สาม & กฎออกเตต)
+  // 8. COVALENT BOND & VSEPR MOLECULAR GEOMETRY ENGINE
   // =========================================================================
   const bondWorkspace = document.getElementById('bondWorkspace');
   const bondCanvas = document.getElementById('bondCanvas');
   const bondCtx = bondCanvas ? bondCanvas.getContext('2d') : null;
   const bondStatusPill = document.getElementById('bondStatusPill');
   const bondLinkModeBtn = document.getElementById('bondLinkModeBtn');
+  const bondAutoLayoutBtn = document.getElementById('bondAutoLayoutBtn');
   const bondHintOverlay = document.getElementById('bondHintOverlay');
   const bondTrayScroll = document.getElementById('bondTrayScroll');
+
+  const vseprFormulaBadge = document.getElementById('vseprFormulaBadge');
+  const vseprShapeName = document.getElementById('vseprShapeName');
+  const vseprAnglePill = document.getElementById('vseprAnglePill');
 
   let bondAtoms = [];
   let covalentBonds = [];
@@ -1480,6 +1457,24 @@ document.addEventListener('DOMContentLoaded', () => {
   let draggingBondAtom = null;
   let lastBondTapId = null;
   let lastBondTapTime = 0;
+
+  // ตารางรูปร่างโมเลกุล VSEPR (AXmEn)
+  const vseprShapesDB = {
+    '1_0': { th: 'อะตอมคู่ / เส้นตรง', en: 'Linear (Diatomic)', angle: '180°', anglesDeg: [0] },
+    '2_0': { th: 'เส้นตรง', en: 'Linear', angle: '180°', anglesDeg: [180, 0] },
+    '3_0': { th: 'สามเหลี่ยมแบนราบ', en: 'Trigonal Planar', angle: '120°', anglesDeg: [-90, 30, 150] },
+    '2_1': { th: 'มุมงอ (V-shape)', en: 'Bent', angle: '< 120° (~117°)', anglesDeg: [148, 32] },
+    '4_0': { th: 'ทรงสี่หน้า', en: 'Tetrahedral', angle: '109.5°', anglesDeg: [-90, 18, 90, 162] },
+    '3_1': { th: 'พีระมิดฐานสามเหลี่ยม', en: 'Trigonal Pyramidal', angle: '107°', anglesDeg: [145, 90, 35] },
+    '2_2': { th: 'มุมงอ (V-shape)', en: 'Bent', angle: '104.5°', anglesDeg: [142, 38] },
+    '5_0': { th: 'พีระมิดคู่ฐานสามเหลี่ยม', en: 'Trigonal Bipyramidal', angle: '90°, 120°', anglesDeg: [-90, 90, 0, 155, -155] },
+    '4_1': { th: 'ทรงสี่หน้าบิดเบี้ยว / ม้ากระดก', en: 'Seesaw', angle: '< 90°, < 120°', anglesDeg: [-115, -65, 150, 30] },
+    '3_2': { th: 'รูปตัวที', en: 'T-shaped', angle: '< 90°', anglesDeg: [-90, 90, 0] },
+    '2_3': { th: 'เส้นตรง', en: 'Linear', angle: '180°', anglesDeg: [-90, 90] },
+    '6_0': { th: 'ทรงแปดหน้า', en: 'Octahedral', angle: '90°', anglesDeg: [-90, 90, -25, 25, 155, -155] },
+    '5_1': { th: 'พีระมิดฐานสี่เหลี่ยม', en: 'Square Pyramidal', angle: '< 90°', anglesDeg: [-90, -20, 25, 155, -160] },
+    '4_2': { th: 'สี่เหลี่ยมแบนราบ', en: 'Square Planar', angle: '90°', anglesDeg: [-35, 35, 145, -145] }
+  };
 
   function resizeBondCanvas() {
     if (!bondWorkspace || !bondCanvas || !bondWorkspace.clientWidth) return;
@@ -1508,29 +1503,131 @@ document.addEventListener('DOMContentLoaded', () => {
     return total;
   }
 
-  function updateBondAtomVisuals(atomObj) {
+  function getConnectedNeighbors(atomId) {
+    const neighbors = [];
+    covalentBonds.forEach(b => {
+      if (b.a1 === atomId) neighbors.push(b.a2);
+      else if (b.a2 === atomId) neighbors.push(b.a1);
+    });
+    return neighbors;
+  }
+
+  // วิเคราะห์อะตอมกลางและรูปร่าง VSEPR
+  function analyzeVSEPR() {
+    if (bondAtoms.length < 2 || covalentBonds.length === 0) return null;
+
+    // หาอะตอมที่มีจำนวนพันธะมากที่สุดเป็นอะตอมกลาง (หากเท่ากันเลือกตัวที่ไม่ใช่ H และค่า EN ต่ำกว่า)
+    let central = null;
+    let maxDeg = -1;
+
+    bondAtoms.forEach(a => {
+      const deg = getConnectedNeighbors(a.id).length;
+      if (deg > maxDeg) {
+        maxDeg = deg;
+        central = a;
+      } else if (deg === maxDeg && deg > 0 && central) {
+        if (central.sym === 'H' && a.sym !== 'H') central = a;
+        else if (a.sym !== 'H' && central.sym !== 'H') {
+          const enA = getProps(elementBySym[a.sym].Z, '').en || 2.5;
+          const enC = getProps(elementBySym[central.sym].Z, '').en || 2.5;
+          if (enA < enC) central = a;
+        }
+      }
+    });
+
+    if (!central || maxDeg === 0) return null;
+
+    const det = elementBySym[central.sym];
+    const neighbors = getConnectedNeighbors(central.id);
+    const X = neighbors.length; // จำนวนทิศทางพันธะ (กลุ่มอิเล็กตรอนร่วมพันธะ)
+    const usedElectrons = getUsedBondsCount(central.id);
+    const remainingElectrons = Math.max(0, det.valenceE - usedElectrons);
+    const E = Math.floor(remainingElectrons / 2); // จำนวนอิเล็กตรอนคู่โดดเดี่ยว (Lone Pairs)
+
+    const formulaStr = `A${X > 1 ? 'X' + toSub(X) : 'X'}${E > 0 ? 'E' + (E > 1 ? toSub(E) : '') : ''}`;
+    const shapeKey = `${X}_${E}`;
+    const shapeInfo = vseprShapesDB[shapeKey];
+
+    return {
+      central,
+      neighbors,
+      X,
+      E,
+      formulaStr,
+      shapeInfo: shapeInfo || {
+        th: `โครงสร้างผสม (${X} แขน, ${E} คู่โดดเดี่ยว)`,
+        en: 'Complex Geometry',
+        angle: '—',
+        anglesDeg: Array.from({ length: X }, (_, i) => (i / X) * 360 - 90)
+      }
+    };
+  }
+
+  // จัดเรียงตำแหน่งอะตอมตามมุม VSEPR อัตโนมัติ
+  function applyAutoVSEPRLayout() {
+    const vsepr = analyzeVSEPR();
+    if (!vsepr || !bondWorkspace) {
+      playSynthSound('error');
+      return;
+    }
+    playSynthSound('merge');
+    const w = bondWorkspace.clientWidth || 360;
+    const h = bondWorkspace.clientHeight || 340;
+    const cx = w / 2;
+    const cy = h / 2;
+    const armLen = Math.min(w, h) * 0.28;
+
+    vsepr.central.x = cx;
+    vsepr.central.y = cy;
+    vsepr.central.el.style.left = `${cx}px`;
+    vsepr.central.el.style.top = `${cy}px`;
+
+    const degList = vsepr.shapeInfo.anglesDeg;
+    vsepr.neighbors.forEach((nId, idx) => {
+      const nAtom = bondAtoms.find(a => a.id === nId);
+      if (!nAtom) return;
+      const deg = degList[idx % degList.length];
+      const rad = (deg * Math.PI) / 180;
+      nAtom.x = cx + Math.cos(rad) * armLen;
+      nAtom.y = cy + Math.sin(rad) * armLen;
+      nAtom.el.style.left = `${nAtom.x}px`;
+      nAtom.el.style.top = `${nAtom.y}px`;
+    });
+
+    renderBondCanvas();
+  }
+
+  if (bondAutoLayoutBtn) {
+    bondAutoLayoutBtn.addEventListener('click', applyAutoVSEPRLayout);
+  }
+
+  function updateBondAtomVisuals(atomObj, centralId = null) {
     const det = elementBySym[atomObj.sym];
     const used = getUsedBondsCount(atomObj.id);
     const currentOctet = det.valenceE + used;
 
     atomObj.el.querySelector('.b-arms').textContent = `${used}/${det.maxBonds} แขน`;
 
-    atomObj.el.classList.remove('octet-complete', 'octet-over');
+    atomObj.el.classList.remove('octet-complete', 'octet-over', 'central-atom');
+    if (atomObj.id === centralId) {
+      atomObj.el.classList.add('central-atom');
+    }
+
     if (used > 0) {
-      if (currentOctet === det.targetOctet) {
+      if (currentOctet === det.targetOctet || (det.canExpand && used <= det.maxBonds && currentOctet >= 8)) {
         atomObj.el.classList.add('octet-complete');
-      } else if (currentOctet > det.targetOctet && det.Z <= 10) {
+      } else if (currentOctet > det.targetOctet && !det.canExpand) {
         atomObj.el.classList.add('octet-over');
       }
     }
 
     atomObj.el.querySelectorAll('.lewis-dot').forEach(d => d.remove());
     const freeElectrons = Math.max(0, det.valenceE - used);
-    const radius = 31;
+    const radius = 29;
     for (let i = 0; i < freeElectrons; i++) {
       const angle = (i / Math.max(freeElectrons, 1)) * Math.PI * 2 - Math.PI / 2;
-      const dx = 36 + Math.cos(angle) * radius - 3;
-      const dy = 36 + Math.sin(angle) * radius - 3;
+      const dx = 34 + Math.cos(angle) * radius - 3;
+      const dy = 34 + Math.sin(angle) * radius - 3;
       const dot = document.createElement('span');
       dot.className = 'lewis-dot';
       dot.style.left = `${dx}px`;
@@ -1540,7 +1637,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateBondAnalysis() {
-    bondAtoms.forEach(a => updateBondAtomVisuals(a));
+    const vsepr = analyzeVSEPR();
+    const centralId = vsepr ? vsepr.central.id : null;
+    bondAtoms.forEach(a => updateBondAtomVisuals(a, centralId));
+
+    // อัปเดตแถบ VSEPR Geometry
+    if (vseprFormulaBadge && vseprShapeName && vseprAnglePill) {
+      if (vsepr) {
+        vseprFormulaBadge.textContent = `สูตร: ${vsepr.formulaStr}`;
+        vseprShapeName.innerHTML = `รูปร่าง: <strong>${vsepr.shapeInfo.th}</strong> (${vsepr.shapeInfo.en}) • อะตอมกลาง: ${vsepr.central.sym}`;
+        vseprAnglePill.textContent = `มุม: ${vsepr.shapeInfo.angle}`;
+      } else {
+        vseprFormulaBadge.textContent = `สูตร: —`;
+        vseprShapeName.textContent = `รูปร่างโมเลกุล: เชื่อมต่ออย่างน้อย 2 อะตอมเพื่อดูรูปร่าง VSEPR`;
+        vseprAnglePill.textContent = `มุม: —`;
+      }
+    }
+
     if (!bondStatusPill) return;
 
     if (isBondLinkMode) {
@@ -1561,13 +1674,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const info = formatChemicalFormula(allSyms);
     const known = knownCompoundsDB[info.plainKey];
 
-    let allOctetOk = covalentBonds.length > 0;
-    bondAtoms.forEach(a => {
-      const det = elementBySym[a.sym];
-      const used = getUsedBondsCount(a.id);
-      if (det.valenceE + used !== det.targetOctet) allOctetOk = false;
-    });
-
     const singleCount = covalentBonds.filter(b => b.order === 1).length;
     const doubleCount = covalentBonds.filter(b => b.order === 2).length;
     const tripleCount = covalentBonds.filter(b => b.order === 3).length;
@@ -1579,11 +1685,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ].filter(Boolean).join(' • ') || 'ยังไม่มีพันธะ';
 
     const labelName = known ? known.name : info.iupacThaiName;
-    const octetBadge = allOctetOk
-      ? `<span style="color:var(--octet-ok); font-weight:bold;"> [✓ ครบออกเตตเสถียร]</span>`
-      : '';
-
-    bondStatusPill.innerHTML = `<strong>${info.prettyFormula}</strong> (${labelName}) — ${bondSummary}${octetBadge}`;
+    bondStatusPill.innerHTML = `<strong>${info.prettyFormula}</strong> (${labelName}) — ${bondSummary}`;
   }
 
   function toggleOrCreateBond(id1, id2) {
@@ -1669,6 +1771,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       playSynthSound('pop');
       draggingBondAtom = atomObj;
+      el.classList.add('dragging-atom');
     });
 
     el.addEventListener('pointermove', (e) => {
@@ -1681,7 +1784,10 @@ document.addEventListener('DOMContentLoaded', () => {
       renderBondCanvas();
     });
 
-    const stopDrag = () => { draggingBondAtom = null; };
+    const stopDrag = () => {
+      if (draggingBondAtom) draggingBondAtom.el.classList.remove('dragging-atom');
+      draggingBondAtom = null;
+    };
     el.addEventListener('pointerup', stopDrag);
     el.addEventListener('pointercancel', stopDrag);
 
@@ -1725,6 +1831,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const accentColor = getVarColor('--accent');
     const bgColor = getVarColor('--bg-surface');
 
+    // วาดส่วนโค้งแสดงมุมพันธะรอบอะตอมกลางถ้ามี 2 แขนขึ้นไป
+    const vsepr = analyzeVSEPR();
+    if (vsepr && vsepr.neighbors.length >= 2) {
+      bondCtx.save();
+      bondCtx.beginPath();
+      bondCtx.arc(vsepr.central.x, vsepr.central.y, 48, 0, Math.PI * 2);
+      bondCtx.strokeStyle = accentColor;
+      bondCtx.globalAlpha = 0.22;
+      bondCtx.lineWidth = 1.5;
+      bondCtx.setLineDash([4, 4]);
+      bondCtx.stroke();
+      bondCtx.restore();
+    }
+
     covalentBonds.forEach(b => {
       const a1 = bondAtoms.find(a => a.id === b.a1);
       const a2 = bondAtoms.find(a => a.id === b.a2);
@@ -1758,15 +1878,15 @@ document.addEventListener('DOMContentLoaded', () => {
       bondCtx.lineWidth = 1;
       bondCtx.beginPath();
       if (bondCtx.roundRect) {
-        bondCtx.roundRect(midX - 18, midY - 10, 36, 20, 6);
+        bondCtx.roundRect(midX - 17, midY - 9, 34, 18, 5);
       } else {
-        bondCtx.rect(midX - 18, midY - 10, 36, 20);
+        bondCtx.rect(midX - 17, midY - 9, 34, 18);
       }
       bondCtx.fill();
       bondCtx.stroke();
 
       bondCtx.fillStyle = accentColor;
-      bondCtx.font = 'bold 10px sans-serif';
+      bondCtx.font = 'bold 9px sans-serif';
       bondCtx.textAlign = 'center';
       bondCtx.textBaseline = 'middle';
       bondCtx.fillText(tag, midX, midY);
@@ -1791,6 +1911,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // โจทย์ตัวอย่างรูปร่างโมเลกุล VSEPR
   document.querySelectorAll('.preset-chip[data-preset]').forEach(btn => {
     btn.addEventListener('click', () => {
       playSynthSound('merge');
@@ -1801,39 +1922,64 @@ document.addEventListener('DOMContentLoaded', () => {
       const cy = h / 2;
       const p = btn.dataset.preset;
 
-      if (p === 'H2O') {
-        const o = spawnBondAtom('O', cx, cy - 20);
-        const h1 = spawnBondAtom('H', cx - 95, cy + 55);
-        const h2 = spawnBondAtom('H', cx + 95, cy + 55);
-        covalentBonds.push({ id: nextBondEdgeId++, a1: o.id, a2: h1.id, order: 1 });
-        covalentBonds.push({ id: nextBondEdgeId++, a1: o.id, a2: h2.id, order: 1 });
-      } else if (p === 'CO2') {
+      if (p === 'CO2') {
         const c = spawnBondAtom('C', cx, cy);
         const o1 = spawnBondAtom('O', cx - 115, cy);
         const o2 = spawnBondAtom('O', cx + 115, cy);
         covalentBonds.push({ id: nextBondEdgeId++, a1: c.id, a2: o1.id, order: 2 });
         covalentBonds.push({ id: nextBondEdgeId++, a1: c.id, a2: o2.id, order: 2 });
-      } else if (p === 'N2') {
-        const n1 = spawnBondAtom('N', cx - 75, cy);
-        const n2 = spawnBondAtom('N', cx + 75, cy);
-        covalentBonds.push({ id: nextBondEdgeId++, a1: n1.id, a2: n2.id, order: 3 });
+      } else if (p === 'BF3') {
+        const b = spawnBondAtom('B', cx, cy);
+        const f1 = spawnBondAtom('F', cx, cy - 105);
+        const f2 = spawnBondAtom('F', cx + 92, cy + 55);
+        const f3 = spawnBondAtom('F', cx - 92, cy + 55);
+        [f1, f2, f3].forEach(fAtom => {
+          covalentBonds.push({ id: nextBondEdgeId++, a1: b.id, a2: fAtom.id, order: 1 });
+        });
       } else if (p === 'CH4') {
         const c = spawnBondAtom('C', cx, cy);
-        const h1 = spawnBondAtom('H', cx, cy - 95);
-        const h2 = spawnBondAtom('H', cx, cy + 95);
-        const h3 = spawnBondAtom('H', cx - 95, cy);
-        const h4 = spawnBondAtom('H', cx + 95, cy);
+        const h1 = spawnBondAtom('H', cx, cy - 100);
+        const h2 = spawnBondAtom('H', cx + 95, cy + 32);
+        const h3 = spawnBondAtom('H', cx, cy + 100);
+        const h4 = spawnBondAtom('H', cx - 95, cy + 32);
         [h1, h2, h3, h4].forEach(hAtom => {
           covalentBonds.push({ id: nextBondEdgeId++, a1: c.id, a2: hAtom.id, order: 1 });
         });
-      } else if (p === 'C2H2') {
-        const c1 = spawnBondAtom('C', cx - 55, cy);
-        const c2 = spawnBondAtom('C', cx + 55, cy);
-        const h1 = spawnBondAtom('H', cx - 145, cy);
-        const h2 = spawnBondAtom('H', cx + 145, cy);
-        covalentBonds.push({ id: nextBondEdgeId++, a1: c1.id, a2: c2.id, order: 3 });
-        covalentBonds.push({ id: nextBondEdgeId++, a1: c1.id, a2: h1.id, order: 1 });
-        covalentBonds.push({ id: nextBondEdgeId++, a1: c2.id, a2: h2.id, order: 1 });
+      } else if (p === 'NH3') {
+        const n = spawnBondAtom('N', cx, cy - 22);
+        const h1 = spawnBondAtom('H', cx - 88, cy + 52);
+        const h2 = spawnBondAtom('H', cx, cy + 78);
+        const h3 = spawnBondAtom('H', cx + 88, cy + 52);
+        [h1, h2, h3].forEach(hAtom => {
+          covalentBonds.push({ id: nextBondEdgeId++, a1: n.id, a2: hAtom.id, order: 1 });
+        });
+      } else if (p === 'H2O') {
+        const o = spawnBondAtom('O', cx, cy - 24);
+        const h1 = spawnBondAtom('H', cx - 86, cy + 52);
+        const h2 = spawnBondAtom('H', cx + 86, cy + 52);
+        covalentBonds.push({ id: nextBondEdgeId++, a1: o.id, a2: h1.id, order: 1 });
+        covalentBonds.push({ id: nextBondEdgeId++, a1: o.id, a2: h2.id, order: 1 });
+      } else if (p === 'PCl5') {
+        const pAtom = spawnBondAtom('P', cx, cy);
+        const c1 = spawnBondAtom('Cl', cx, cy - 105);
+        const c2 = spawnBondAtom('Cl', cx, cy + 105);
+        const c3 = spawnBondAtom('Cl', cx + 105, cy);
+        const c4 = spawnBondAtom('Cl', cx - 95, cy + 45);
+        const c5 = spawnBondAtom('Cl', cx - 95, cy - 45);
+        [c1, c2, c3, c4, c5].forEach(clAtom => {
+          covalentBonds.push({ id: nextBondEdgeId++, a1: pAtom.id, a2: clAtom.id, order: 1 });
+        });
+      } else if (p === 'SF6') {
+        const s = spawnBondAtom('S', cx, cy);
+        const coords = [
+          [cx, cy - 105], [cx, cy + 105],
+          [cx + 95, cy - 45], [cx + 95, cy + 45],
+          [cx - 95, cy + 45], [cx - 95, cy - 45]
+        ];
+        coords.forEach(([fx, fy]) => {
+          const fAtom = spawnBondAtom('F', fx, fy);
+          covalentBonds.push({ id: nextBondEdgeId++, a1: s.id, a2: fAtom.id, order: 1 });
+        });
       }
       renderBondCanvas();
       updateBondAnalysis();
@@ -1841,7 +1987,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if (bondTrayScroll) {
-    const covalentElements = ['H', 'B', 'C', 'Si', 'N', 'P', 'As', 'O', 'S', 'Se', 'Te', 'F', 'Cl', 'Br', 'I'];
+    const covalentElements = ['H', 'Be', 'B', 'C', 'Si', 'N', 'P', 'As', 'O', 'S', 'Se', 'F', 'Cl', 'Br', 'I', 'Xe'];
     covalentElements.forEach(sym => {
       const det = elementBySym[sym];
       const item = document.createElement('div');
