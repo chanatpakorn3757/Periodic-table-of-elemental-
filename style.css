@@ -422,11 +422,52 @@ body.sandbox-active {
 .periodic-grid {
   display: grid;
   grid-template-columns: repeat(18, minmax(54px, 1fr));
-  grid-template-rows: repeat(10, 62px);
+  grid-template-rows: 28px repeat(10, 62px);
   gap: 5px;
   min-width: 1040px;
   max-width: 1400px;
   margin: 0 auto;
+}
+
+.group-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  font-family: 'Courier New', monospace;
+  line-height: 1.05;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.group-header.main-group {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+}
+
+.group-header.active-group {
+  background: var(--accent);
+  color: #03060c;
+}
+
+.group-header .g-a {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.group-header.active-group .g-a,
+.group-header.active-group .g-iupac {
+  color: #03060c;
+}
+
+.group-header .g-iupac {
+  font-size: 0.54rem;
+  color: var(--text-muted);
 }
 
 .el-cell {
