@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>SEIKO // LABS — Periodic Table, Sandbox & Covalent Bonding</title>
-  <link rel="stylesheet" href="style.css">
+  <title>SEIKO // LABS — Periodic Table, Sandbox & VSEPR Bonding</title>
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -118,26 +118,36 @@
   </section>
 
   <!-- =========================================
-       VIEW 3: COVALENT BOND SANDBOX (LEWIS & BONDS)
+       VIEW 3: COVALENT BOND & VSEPR GEOMETRY LAB
        ========================================= -->
   <section id="bondView" class="hidden">
     <div class="sandbox-subbar">
       <div class="bond-status-pill" id="bondStatusPill">
-        เลือกอะตอมด้านล่าง หรือกด <strong>+ เชื่อมพันธะ</strong> เพื่อลากแขนโคเวเลนต์
+        เลือกอะตอมด้านล่าง หรือกด <strong>+ เชื่อมพันธะ</strong> เพื่อวิเคราะห์รูปร่างโมเลกุล VSEPR
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn" id="bondLinkModeBtn">+ เชื่อมพันธะ</button>
+        <button class="btn" id="bondAutoLayoutBtn" title="จัดเรียงตำแหน่งอะตอมตามมุม VSEPR">จัดมุม VSEPR</button>
         <button class="btn" id="bondClearBtn">ล้างกระดาน</button>
       </div>
     </div>
 
+    <!-- VSEPR Geometry Readout Strip -->
+    <div class="vsepr-bar" id="vseprBar">
+      <div class="vsepr-badge" id="vseprFormulaBadge">สูตร: —</div>
+      <div class="vsepr-shape-name" id="vseprShapeName">รูปร่างโมเลกุล: ยังไม่เชื่อมต่อพันธะ</div>
+      <div class="vsepr-angle-pill" id="vseprAnglePill">มุมพันธะ: —</div>
+    </div>
+
     <div class="bond-presets-bar">
-      <span class="preset-label">โจทย์ฝึกต่อพันธะ:</span>
-      <button class="preset-chip" data-preset="H2O">H₂O (พันธะเดี่ยว)</button>
-      <button class="preset-chip" data-preset="CO2">CO₂ (พันธะคู่)</button>
-      <button class="preset-chip" data-preset="N2">N₂ (พันธะสาม)</button>
-      <button class="preset-chip" data-preset="CH4">CH₄ (มีเทน)</button>
-      <button class="preset-chip" data-preset="C2H2">C₂H₂ (อะเซทิลีน)</button>
+      <span class="preset-label">ตัวอย่าง VSEPR:</span>
+      <button class="preset-chip" data-preset="CO2">CO₂ (เส้นตรง 180°)</button>
+      <button class="preset-chip" data-preset="BF3">BF₃ (สามเหลี่ยมแบนราบ 120°)</button>
+      <button class="preset-chip" data-preset="CH4">CH₄ (ทรงสี่หน้า 109.5°)</button>
+      <button class="preset-chip" data-preset="NH3">NH₃ (พีระมิดฐานสามเหลี่ยม 107°)</button>
+      <button class="preset-chip" data-preset="H2O">H₂O (มุมงอ 104.5°)</button>
+      <button class="preset-chip" data-preset="PCl5">PCl₅ (พีระมิดคู่ฐานสามเหลี่ยม)</button>
+      <button class="preset-chip" data-preset="SF6">SF₆ (ทรงแปดหน้า 90°)</button>
     </div>
 
     <div class="workspace" id="bondWorkspace">
@@ -151,10 +161,10 @@
       <div class="tray-header">
         <div class="tray-tabs">
           <span style="font-size:0.74rem; font-weight:bold; color:var(--accent); font-family:'Courier New',monospace;">
-            อโลหะ &amp; กึ่งโลหะสำหรับสร้างพันธะโคเวเลนต์ (แตะเพื่อวางบนกระดาน)
+            อโลหะ &amp; กึ่งโลหะ (แตะเพื่อวางบนกระดาน • รองรับขยายออกเตต P, S, Cl, Xe)
           </span>
         </div>
-        <span style="font-size:0.7rem; color:var(--text-secondary);">จุดรอบวง = เวเลนซ์อิเล็กตรอน</span>
+        <span style="font-size:0.7rem; color:var(--text-secondary);">จุดรอบวง = เวเลนซ์อิเล็กตรอนที่เหลือ</span>
       </div>
       <div class="tray-scroll" id="bondTrayScroll"></div>
     </div>
@@ -249,6 +259,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
