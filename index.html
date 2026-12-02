@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SEIKO // LABS v4.6 — IUPAC Naming & Smart Scroll</title>
+  <title>SEIKO // LABS v4.7 — IUPAC Rules & Compound Search</title>
   <style>
     /* =========================================
        ระบบ THEME แบบ CRAFTED LAB (4 สไตล์)
@@ -555,7 +555,7 @@
       flex: 1;
       width: 100%;
       overflow: hidden;
-      touch-action: none; /* ล็อกการเลื่อนเฉพาะบนกระดานทดลอง */
+      touch-action: none;
     }
 
     #fxCanvas {
@@ -625,7 +625,6 @@
       color: var(--text-secondary);
     }
 
-    /* โหนดอะตอม / โมเลกุลบนกระดาน */
     .sandbox-node {
       position: absolute;
       width: var(--node-size, 76px);
@@ -662,7 +661,7 @@
       border-radius: 18px;
       width: auto;
       min-width: var(--node-size, 88px);
-      max-width: 175px;
+      max-width: 195px;
       padding: 6px 12px;
       margin-left: 0;
       transform: translate(-50%, 0);
@@ -718,7 +717,6 @@
       margin-top: 1px;
     }
 
-    /* แถบคลังธาตุ 118 ตัวด้านล่าง (อนุญาตให้เลื่อนซ้าย-ขวาได้อิสระโดยไม่เสกธาตุลั่น) */
     .tray-container {
       z-index: 10;
       background: var(--bg-surface);
@@ -776,7 +774,7 @@
       display: flex;
       gap: 7px;
       overflow-x: auto;
-      touch-action: pan-x; /* อนุญาตให้นิ้วปัดเลื่อนซ้าย-ขวาได้ปกติ */
+      touch-action: pan-x;
       -webkit-overflow-scrolling: touch;
       padding: 2px 2px 4px;
       scrollbar-width: none;
@@ -858,7 +856,7 @@
       border: 1px solid var(--modal-color, var(--accent));
       border-radius: 18px;
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 20px;
@@ -899,6 +897,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
+      gap: 8px;
     }
 
     .nav-group { display: flex; gap: 8px; }
@@ -1107,9 +1106,25 @@
     .comp-stat label { color: var(--text-muted); }
     .comp-stat span { font-family: 'Courier New', monospace; color: var(--text-primary); font-weight: bold; }
 
+    /* หน้าต่างสมุดสารประกอบพร้อมช่องค้นหา */
+    .compound-search-wrap {
+      margin-bottom: 10px;
+    }
+    .compound-search-wrap input {
+      width: 100%;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .compound-search-wrap input:focus { border-color: var(--accent); }
+
     .recipe-list {
       overflow-y: auto;
-      max-height: 62vh;
+      max-height: 58vh;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -1118,13 +1133,30 @@
       background: var(--bg-inset);
       border: 1px solid var(--border-subtle);
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       font-size: 0.8rem;
     }
-    .recipe-row.locked { opacity: 0.45; }
+    .recipe-row.unlocked {
+      border-left: 3px solid var(--accent);
+    }
+    .spawn-compound-btn {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.7rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .spawn-compound-btn:active { transform: scale(0.94); }
 
     @media (max-width: 500px) {
       .atom-showcase { flex-direction: column; text-align: center; }
@@ -1234,8 +1266,8 @@
 
       <div class="discovery-toast" id="discoveryToast">
         <div class="tag">MOLECULE SYNTHESIZED</div>
-        <h3 id="toastTitle">H₂O — ไดไฮโดรเจนโมโนออกไซด์</h3>
-        <p id="toastDesc">น้ำ (Water) — 18.02 g/mol</p>
+        <h3 id="toastTitle">CO₂ — คาร์บอนไดออกไซด์</h3>
+        <p id="toastDesc">ก๊าซเรือนกระจกและวัตถุดิบสังเคราะห์แสง (44.01 g/mol)</p>
       </div>
     </div>
 
@@ -1321,11 +1353,15 @@
     </div>
   </div>
 
+  <!-- หน้าต่างค้นหาและดูรายการสารประกอบจริงทั้งหมด -->
   <div class="modal-backdrop" id="bookModal">
     <div class="modal-card">
       <div class="modal-top-bar">
-        <span style="font-family:'Courier New',monospace; color:var(--accent); font-weight:bold;">📖 KNOWN COMPOUNDS LOG</span>
+        <span style="font-family:'Courier New',monospace; color:var(--accent); font-weight:bold;">📖 สารประกอบจริงในธรรมชาติ (≤ 10 อะตอม)</span>
         <button class="btn" id="closeBookBtn">✕ ปิด</button>
+      </div>
+      <div class="compound-search-wrap">
+        <input type="text" id="compoundSearchInput" placeholder="ค้นหาสูตรหรือชื่อสาร เช่น H2SO4, กรด, ก๊าซ, เกลือ, น้ำ..." autocomplete="off" />
       </div>
       <div class="recipe-list" id="recipeList"></div>
     </div>
@@ -2076,11 +2112,10 @@
     });
 
     // =========================================================================
-    // 5. DYNAMIC SANDBOX ENGINE (IUPAC PREFIXES: โมโน ได ไตร เตตระ... & MAX 10)
+    // 5. DYNAMIC SANDBOX ENGINE (IUPAC RULE: ตัวแรกเป็น 1 ไม่ใส่ "โมโน" + 65+ สูตรจริง)
     // =========================================================================
     const MAX_ATOMS_PER_MOLECULE = 10;
 
-    // คำนำหน้าจำนวนอะตอมภาษาไทย (1-10)
     const thaiPrefixes = {
       1: 'โมโน',
       2: 'ได',
@@ -2094,7 +2129,6 @@
       10: 'เดคะ'
     };
 
-    // คำลงท้ายเสียงไอออนลบสำหรับธาตุตัวท้ายในสารประกอบ (เช่น ออกซิเจน -> ออกไซด์)
     const anionThaiNames = {
       'O': 'ออกไซด์',
       'F': 'ฟลูออไรด์',
@@ -2108,7 +2142,7 @@
       'H': 'ไฮไดรด์'
     };
 
-    // สร้างชื่อเรียกอัตโนมัติตามหลัก โมโน ได ไตร เตตระ เพนตะ...
+    // กฎ IUPAC: ถ้าธาตุตัวแรกมีจำนวน = 1 จะไม่ใส่คำว่า "โมโน"
     function buildIupacThaiName(orderedSyms, counts) {
       if (orderedSyms.length === 1) {
         const sym = orderedSyms[0];
@@ -2120,8 +2154,12 @@
 
       return orderedSyms.map((sym, idx) => {
         const count = counts[sym];
-        const prefix = thaiPrefixes[count] || '';
+        const isFirst = idx === 0;
         const isLast = idx === orderedSyms.length - 1;
+
+        // ตัวแรกเป็น 1 ไม่ใส่ "โมโน"
+        const prefix = (isFirst && count === 1) ? '' : (thaiPrefixes[count] || '');
+
         let elName = elementBySym[sym]?.th || sym;
         if (isLast && anionThaiNames[sym]) {
           elName = anionThaiNames[sym];
@@ -2130,39 +2168,108 @@
       }).join('');
     }
 
+    // ฐานข้อมูลสารประกอบจริงทั้งหมดที่มีไม่เกิน 10 อะตอม (65+ สูตร)
     const knownCompoundsDB = {
-      'H2':      { name: 'ก๊าซไฮโดรเจน (ไดไฮโดรเจน)', desc: 'เชื้อเพลิงจรวดพลังงานสะอาด' },
-      'O2':      { name: 'ก๊าซออกซิเจน (ไดออกซิเจน)', desc: 'ก๊าซจำเป็นต่อการหายใจของสิ่งมีชีวิต' },
-      'O3':      { name: 'โอโซน (ไตรออกซิเจน)', desc: 'ชั้นบรรยากาศกรองรังสี UV' },
-      'N2':      { name: 'ก๊าซไนโตรเจน (ไดไนโตรเจน)', desc: 'ก๊าซหลัก 78% ในชั้นบรรยากาศโลก' },
-      'Cl2':     { name: 'ก๊าซคลอรีน (ไดคลอรีน)', desc: 'ก๊าซพิษสีเขียวเหลือง ใช้ฆ่าเชื้อในน้ำ' },
-      'H2O':     { name: 'น้ำ (ไดไฮโดรเจนโมโนออกไซด์)', desc: 'ตัวทำละลายสากลของสิ่งมีชีวิต' },
-      'H2O2':    { name: 'ไฮโดรเจนเปอร์ออกไซด์ (ไดไฮโดรเจนไดออกไซด์)', desc: 'น้ำยาล้างแผลและสารฟอกขาว' },
-      'CO':      { name: 'คาร์บอนมอนอกไซด์ (โมโนคาร์บอนโมโนออกไซด์)', desc: 'ก๊าซพิษจากการเผาไหม้ไม่สมบูรณ์' },
-      'CO2':     { name: 'คาร์บอนไดออกไซด์ (โมโนคาร์บอนไดออกไซด์)', desc: 'ก๊าซเรือนกระจกและวัตถุดิบสังเคราะห์แสง' },
-      'CH4':     { name: 'มีเทน (โมโนคาร์บอนเตตระไฮไดรด์)', desc: 'ส่วนประกอบหลักของก๊าซธรรมชาติ' },
-      'C2H2':    { name: 'อะเซทิลีน (ไดคาร์บอนไดไฮไดรด์)', desc: 'ก๊าซเชื้อเพลิงสำหรับงานเชื่อมโลหะ' },
-      'C2H4':    { name: 'เอทิลีน (ไดคาร์บอนเตตระไฮไดรด์)', desc: 'ฮอร์โมนพืชช่วยเร่งการสุกของผลไม้' },
-      'C2H6':    { name: 'อีเทน (ไดคาร์บอนเฮกซะไฮไดรด์)', desc: 'ก๊าซไฮโดรคาร์บอนในปิโตรเคมี' },
-      'NH3':     { name: 'แอมโมเนีย (โมโนไนโตรเจนไตรไฮไดรด์)', desc: 'สารตั้งต้นผลิตปุ๋ยและสารทำความสะอาด' },
-      'N2O':     { name: 'ก๊าซหัวเราะ (ไดไนโตรเจนโมโนออกไซด์)', desc: 'ใช้ในทางการแพทย์และเพิ่มกำลังเครื่องยนต์' },
-      'NO2':     { name: 'ไนโตรเจนไดออกไซด์ (โมโนไนโตรเจนไดออกไซด์)', desc: 'ก๊าซมลพิษสีน้ำตาลแดงจากไอเสีย' },
-      'N2O4':    { name: 'ไดไนโตรเจนเตตระออกไซด์', desc: 'ตัวออกซิไดซ์ในเชื้อเพลิงจรวด' },
-      'NaCl':    { name: 'เกลือแกง (โมโนโซเดียมโมโนคลอไรด์)', desc: 'โซเดียมคลอไรด์ ผลึกไอออนิกในครัว' },
-      'HCl':     { name: 'กรดไฮโดรคลอริก (โมโนไฮโดรเจนโมโนคลอไรด์)', desc: 'กรดเกลือในน้ำย่อยกระเพาะอาหาร' },
-      'SO2':     { name: 'ซัลเฟอร์ไดออกไซด์ (โมโนกำมะถันไดออกไซด์)', desc: 'ก๊าซจากภูเขาไฟ สาเหตุของฝนกรด' },
-      'SO3':     { name: 'ซัลเฟอร์ไตรออกไซด์ (โมโนกำมะถันไตรออกไซด์)', desc: 'สารตั้งต้นในการผลิตกรดกำมะถัน' },
-      'H2SO4':   { name: 'กรดซัลฟิวริก (กรดกำมะถัน)', desc: 'ใช้ในแบตเตอรี่รถยนต์และอุตสาหกรรม' },
-      'CaO':     { name: 'ปูนขาว (โมโนแคลเซียมโมโนออกไซด์)', desc: 'แคลเซียมออกไซด์ ใช้ปรับสภาพดิน' },
-      'CaCO3':   { name: 'หินปูน / เปลือกหอย', desc: 'แคลเซียมคาร์บอเนต' },
-      'SiO2':    { name: 'ซิลิกา (โมโนซิลิคอนไดออกไซด์)', desc: 'วัตถุดิบหลักในการผลิตแก้วและกระจก' },
-      'Fe2O3':   { name: 'สนิมเหล็ก (ไดเหล็กไตรออกไซด์)', desc: 'เหล็กออกไซด์สีน้ำตาลแดง' },
-      'Fe3O4':   { name: 'แร่แมกนีไทต์ (ไตรเหล็กเตตระออกไซด์)', desc: 'ออกไซด์ของเหล็กที่มีสมบัติแม่เหล็กธรรมชาติ' },
-      'Al2O3':   { name: 'อะลูมินา (ไดอะลูมิเนียมไตรออกไซด์)', desc: 'ผลึกแข็งที่เป็นโครงสร้างของทับทิมและไพลิน' },
-      'TiO2':    { name: 'ไทเทเนียมไดออกไซด์', desc: 'สารสีขาวสว่างในสีทาบ้านและครีมกันแดด' },
-      'SF6':     { name: 'ซัลเฟอร์เฮกซะฟลูออไรด์', desc: 'ก๊าซหนักกว่าอากาศ 5 เท่า ทำให้เสียงทุ้มต่ำเมื่อสูดดม' },
-      'UF6':     { name: 'ยูเรเนียมเฮกซะฟลูออไรด์', desc: 'สารประกอบที่ใช้ในกระบวนการเสริมสมรรถนะยูเรเนียม' }
+      // โมเลกุลอะตอมคู่ & อัญรูป
+      'H2':      { name: 'ก๊าซไฮโดรเจน', desc: 'เชื้อเพลิงจรวดพลังงานสะอาด (ไดไฮโดรเจน)' },
+      'N2':      { name: 'ก๊าซไนโตรเจน', desc: 'ก๊าซหลัก 78% ในอากาศ (ไดไนโตรเจน)' },
+      'O2':      { name: 'ก๊าซออกซิเจน', desc: 'ก๊าซจำเป็นต่อการหายใจ (ไดออกซิเจน)' },
+      'O3':      { name: 'โอโซน', desc: 'ชั้นบรรยากาศกรองรังสี UV (ไตรออกซิเจน)' },
+      'F2':      { name: 'ก๊าซฟลูออรีน', desc: 'ก๊าซที่ว่องไวต่อปฏิกิริยาเคมีสูงสุด (ไดฟลูออรีน)' },
+      'Cl2':     { name: 'ก๊าซคลอรีน', desc: 'ก๊าซพิษสีเขียวเหลือง ใช้ฆ่าเชื้อในน้ำ (ไดคลอรีน)' },
+      'Br2':     { name: 'โบรมีนเหลว', desc: 'ของเหลวระเหยง่ายสีน้ำตาลแดง (ไดโบรมีน)' },
+      'I2':      { name: 'เกล็ดไอโอดีน', desc: 'ผลึกสีม่วงดำระเหิดเป็นไอสีม่วง (ไดไอโอดีน)' },
+      'P4':      { name: 'ฟอสฟอรัสขาว', desc: 'อัญรูปฟอสฟอรัสที่ลุกติดไฟเองในอากาศ (เตตระฟอสฟอรัส)' },
+      'S8':      { name: 'กำมะถันผลึก', desc: 'วงแหวนกำมะถัน 8 อะตอมในธรรมชาติ (ออกตะกำมะถัน)' },
+
+      // น้ำ & ออกไซด์ของอโลหะ
+      'H2O':     { name: 'น้ำ (Water)', desc: 'ไดไฮโดรเจนโมโนออกไซด์ ตัวทำละลายสากลของสิ่งมีชีวิต' },
+      'H2O2':    { name: 'ไฮโดรเจนเปอร์ออกไซด์', desc: 'ไดไฮโดรเจนไดออกไซด์ น้ำยาล้างแผลและสารฟอกขาว' },
+      'CO':      { name: 'คาร์บอนมอนอกไซด์', desc: 'คาร์บอนโมโนออกไซด์ ก๊าซพิษจากการเผาไหม้ไม่สมบูรณ์' },
+      'CO2':     { name: 'คาร์บอนไดออกไซด์', desc: 'ก๊าซเรือนกระจกและวัตถุดิบสังเคราะห์แสงของพืช' },
+      'NO':      { name: 'ไนตริกออกไซด์', desc: 'ไนโตรเจนโมโนออกไซด์ สารสื่อประสาทและขยายหลอดเลือด' },
+      'NO2':     { name: 'ไนโตรเจนไดออกไซด์', desc: 'ก๊าซพิษสีน้ำตาลแดงจากท่อไอเสียรถยนต์' },
+      'N2O':     { name: 'ก๊าซหัวเราะ (ไนตรัสออกไซด์)', desc: 'ไดไนโตรเจนโมโนออกไซด์ ใช้เป็นยาสลบในทางการแพทย์' },
+      'N2O3':    { name: 'ไดไนโตรเจนไตรออกไซด์', desc: 'ของเหลวสีน้ำเงินเข้มที่อุณหภูมิต่ำ' },
+      'N2O4':    { name: 'ไดไนโตรเจนเตตระออกไซด์', desc: 'ตัวออกซิไดซ์สำคัญในเชื้อเพลิงจรวด' },
+      'N2O5':    { name: 'ไดไนโตรเจนเพนตะออกไซด์', desc: 'แอนไฮไดรด์ของกรดไนตริก' },
+      'SO2':     { name: 'ซัลเฟอร์ไดออกไซด์', desc: 'ก๊าซจากภูเขาไฟ สาเหตุของฝนกรด' },
+      'SO3':     { name: 'ซัลเฟอร์ไตรออกไซด์', desc: 'สารตั้งต้นหลักในการผลิตกรดกำมะถัน' },
+      'SiO2':    { name: 'ซิลิกา (ทราย / ควอตซ์)', desc: 'ซิลิคอนไดออกไซด์ วัตถุดิบหลักในการผลิตแก้วและชิป' },
+      'P4O6':    { name: 'เตตระฟอสฟอรัสเฮกซะออกไซด์', desc: 'ออกไซด์ของฟอสฟอรัสเมื่อเผาในออกซิเจนจำกัด' },
+
+      // สารประกอบไฮโดรคาร์บอนและสารอินทรีย์ (≤ 10 อะตอม)
+      'CH4':     { name: 'มีเทน (Methane)', desc: 'คาร์บอนเตตระไฮไดรด์ ก๊าซธรรมชาติและก๊าซชีวภาพ' },
+      'C2H2':    { name: 'อะเซทิลีน (Acetylene)', desc: 'ไดคาร์บอนไดไฮไดรด์ ก๊าซเชื้อเพลิงสำหรับเชื่อมโลหะ' },
+      'C2H4':    { name: 'เอทิลีน (Ethylene)', desc: 'ไดคาร์บอนเตตระไฮไดรด์ ฮอร์โมนพืชเร่งการสุกของผลไม้' },
+      'C2H6':    { name: 'อีเทน (Ethane)', desc: 'ไดคาร์บอนเฮกซะไฮไดรด์ วัตถุดิบผลิตพลาสติกโพลีเอทิลีน' },
+      'C3H4':    { name: 'โพรไพน์ (Propyne)', desc: 'ไตรคาร์บอนเตตระไฮไดรด์ เชื้อเพลิงจรวดชนิดพิเศษ' },
+      'C3H6':    { name: 'โพรพิลีน (Propylene)', desc: 'ไตรคาร์บอนเฮกซะไฮไดรด์ สารตั้งต้นพลาสติก PP' },
+      'CH4O':    { name: 'เมทานอล (แอลกอฮอล์ไม้)', desc: 'CH₃OH ตัวทำละลายและเชื้อเพลิง (เป็นพิษห้ามดื่ม)' },
+      'C2H6O':   { name: 'เอทานอล (แอลกอฮอล์)', desc: 'C₂H₅OH แอลกอฮอล์ฆ่าเชื้อและเชื้อเพลิงแก๊สโซฮอล์' },
+      'CH2O':    { name: 'ฟอร์มาลดีไฮด์ (ฟอร์มาลิน)', desc: 'น้ำยาดองศพและสารตั้งต้นเรซิน' },
+      'CH2O2':   { name: 'กรดฟอร์มิก (กรดมด)', desc: 'HCOOH กรดที่พบในเหล็กไนของมดและผึ้ง' },
+      'C2H4O2':  { name: 'กรดอะซิติก (น้ำส้มสายชู)', desc: 'CH₃COOH กรดอินทรีย์ให้รสเปรี้ยวในอาหาร' },
+      'C3H6O':   { name: 'อะซิโตน (Acetone)', desc: 'น้ำยาล้างเล็บและตัวทำละลายอินทรีย์' },
+      'CH4N2O':  { name: 'ยูเรีย (Urea)', desc: 'ปุ๋ยไนโตรเจนสูตรเข้มข้นและสารในปัสสาวะ' },
+      'CHCl3':   { name: 'คลอโรฟอร์ม', desc: 'ยาสลบในอดีตและตัวทำละลายในห้องแล็บ' },
+      'CCl4':    { name: 'คาร์บอนเตตระคลอไรด์', desc: 'น้ำยาดับเพลิงและสารทำความเย็นในอดีต' },
+
+      // กรด-เบส และสารประกอบไฮโดรเจน
+      'HF':      { name: 'กรดไฮโดรฟลูออริก', desc: 'ไฮโดรเจนโมโนฟลูออไรด์ กรดกัดแก้วที่มีฤทธิ์กัดกร่อนสูง' },
+      'HCl':     { name: 'กรดไฮโดรคลอริก (กรดเกลือ)', desc: 'ไฮโดรเจนโมโนคลอไรด์ กรดในน้ำย่อยกระเพาะอาหาร' },
+      'HBr':     { name: 'กรดไฮโดรโบรมิก', desc: 'ไฮโดรเจนโมโนโบรไมด์ กรดแก่ในเคมีสังเคราะห์' },
+      'HI':      { name: 'กรดไฮโดรไอโอดิก', desc: 'ไฮโดรเจนโมโนไอโอไดด์ กรดแฮไลด์ที่แรงที่สุด' },
+      'H2S':     { name: 'ก๊าซไข่เน่า (ไฮโดรเจนซัลไฟด์)', desc: 'ไดไฮโดรเจนโมโนซัลไฟด์ ก๊าซพิษกลิ่นเหม็นฉุน' },
+      'NH3':     { name: 'แอมโมเนีย', desc: 'ไนโตรเจนไตรไฮไดรด์ สารตั้งต้นผลิตปุ๋ยและน้ำยาเช็ดกระจก' },
+      'PH3':     { name: 'ฟอสฟีน (Phosphine)', desc: 'ฟอสฟอรัสไตรไฮไดรด์ ก๊าซพิษใช้รมควันกำจัดแมลงในไซโลข้าว' },
+      'HNO3':    { name: 'กรดไนตริก (กรดดินประสิว)', desc: 'กรดแก่ใช้กัดโลหะ ผลิตปุ๋ย และวัตถุระเบิด' },
+      'H2SO4':   { name: 'กรดซัลฟิวริก (กรดกำมะถัน)', desc: 'กรดในแบตเตอรี่รถยนต์ ราชาแห่งสารเคมีอุตสาหกรรม' },
+      'H2CO3':   { name: 'กรดคาร์บอนิก', desc: 'กรดอ่อนในน้ำอัดลมและน้ำโซดา' },
+      'H3PO4':   { name: 'กรดฟอสฟอริก', desc: 'สารให้รสเปรี้ยวซ่าในน้ำโคล่าและปุ๋ยฟอสเฟต' },
+      'NaOH':    { name: 'โซดาไฟ (โซเดียมไฮดรอกไซด์)', desc: 'เบสแก่ใช้ทำสบู่ กระดาษ และล้างท่ออุดตัน' },
+      'KOH':     { name: 'โพแทสเซียมไฮดรอกไซด์', desc: 'เบสแก่ใช้ทำสบู่เหลวและแบตเตอรี่อัลคาไลน์' },
+      'CaH2O2':  { name: 'ปูนขาวละลายน้ำ (Ca(OH)₂)', desc: 'แคลเซียมไฮดรอกไซด์ (น้ำปูนใส)' },
+
+      // เกลือ แร่ธาตุ และออกไซด์โลหะ
+      'NaCl':    { name: 'เกลือแกง (โซเดียมคลอไรด์)', desc: 'ผลึกไอออนิกที่จำเป็นต่อร่างกายและปรุงรสอาหาร' },
+      'KCl':     { name: 'โพแทสเซียมคลอไรด์', desc: 'เกลือแร่ทดแทนโซเดียมและปุ๋ยโพแทช' },
+      'NaF':     { name: 'โซเดียมฟลูออไรด์', desc: 'สารป้องกันฟันผุในยาสีฟันและน้ำประปา' },
+      'CaCl2':   { name: 'แคลเซียมคลอไรด์', desc: 'สารดูดความชื้นและละลายน้ำแข็งบนถนน' },
+      'MgCl2':   { name: 'แมกนีเซียมคลอไรด์ (ดีเกลือฝรั่ง)', desc: 'ใช้ทำเต้าหู้และสกัดโลหะแมกนีเซียม' },
+      'AgBr':    { name: 'ซิลเวอร์โบรไมด์', desc: 'สารไวแสงที่ใช้เคลือบฟิล์มถ่ายรูป' },
+      'AgI':     { name: 'ซิลเวอร์ไอโอไดด์', desc: 'สารตั้งต้นทำฝนเทียม (ฝนหลวง) เพื่อช่วยควบแน่นเมฆ' },
+      'CaO':     { name: 'ปูนเผา / ปูนขาว', desc: 'แคลเซียมโมโนออกไซด์ ใช้ในอุตสาหกรรมก่อสร้าง' },
+      'MgO':     { name: 'แมกนีเซียมออกไซด์', desc: 'ผงทนไฟและยาลดกรดในกระเพาะอาหาร' },
+      'Fe2O3':   { name: 'สนิมเหล็ก (เฮมาไทต์)', desc: 'ไดเหล็กไตรออกไซด์ สินแร่เหล็กสีน้ำตาลแดง' },
+      'Fe3O4':   { name: 'แร่แมกนีไทต์', desc: 'ไตรเหล็กเตตระออกไซด์ แร่เหล็กแม่เหล็กธรรมชาติ' },
+      'Al2O3':   { name: 'อะลูมินา / ทับทิม / ไพลิน', desc: 'ไดอะลูมิเนียมไตรออกไซด์ ผลึกแข็งระดับ 9 รองจากเพชร' },
+      'TiO2':    { name: 'ไทเทเนียมไดออกไซด์', desc: 'เม็ดสีขาวสว่างในสีทาบ้านและครีมกันแดด' },
+      'ZnO':     { name: 'ซิงก์ออกไซด์', desc: 'ส่วนผสมในครีมกันแดด คาลาไมน์แก้คัน และยางรถยนต์' },
+      'CuO':     { name: 'คอปเปอร์(II) ออกไซด์', desc: 'ผงสีดำใช้ทำเซรามิกและแบตเตอรี่' },
+      'CaCO3':   { name: 'หินปูน / หินอ่อน / เปลือกหอย', desc: 'แคลเซียมคาร์บอเนต' },
+      'NaHCO3':  { name: 'เบกกิ้งโซดา (ผงฟู)', desc: 'โซเดียมไบคาร์บอเนต ใช้ทำขนมอบและดับกลิ่น' },
+      'Na2CO3':  { name: 'โซดาแอช (โซเดียมคาร์บอเนต)', desc: 'ใช้ผลิตกระจกแก้วและผงซักฟอก' },
+      'CaSO4':   { name: 'ยิปซัม / ปูนปลาสเตอร์', desc: 'แคลเซียมซัลเฟต ใช้ทำฝ้าเพดานและเฝือก' },
+      'NH4NO3':  { name: 'แอมโมเนียมไนเตรต', desc: 'ปุ๋ยไนโตรเจนสูงและวัตถุระเบิดในเหมือง' },
+      'KNO3':    { name: 'ดินประสิว (โพแทสเซียมไนเตรต)', desc: 'ส่วนผสมสำคัญของดินปืน พลุ และปุ๋ย' },
+      'SiC':     { name: 'ซิลิคอนคาร์ไบด์ (คาร์บอรันดัม)', desc: 'ผลึกแข็งพิเศษสำหรับทำกระดาษทรายและเซมิคอนดักเตอร์' },
+      'SF6':     { name: 'ซัลเฟอร์เฮกซะฟลูออไรด์', desc: 'ก๊าซหนักกว่าอากาศ 5 เท่า ทำให้เสียงทุ้มต่ำมากเมื่อสูดดม' },
+      'UF6':     { name: 'ยูเรเนียมเฮกซะฟลูออไรด์', desc: 'สารประกอบที่ใช้ในกระบวนการเสริมสมรรถนะเชื้อเพลิงนิวเคลียร์' }
     };
+
+    // แปลงสูตรเคมีแบบข้อความ เช่น "H2SO4" เป็น Array อะตอม ['H','H','S','O','O','O','O']
+    function parseFormulaToAtoms(formulaStr) {
+      const atoms = [];
+      const regex = /([A-Z][a-z]?)(\d*)/g;
+      let match;
+      while ((match = regex.exec(formulaStr)) !== null) {
+        const sym = match[1];
+        const count = match[2] ? parseInt(match[2], 10) : 1;
+        for (let i = 0; i < count; i++) atoms.push(sym);
+      }
+      return atoms;
+    }
 
     function formatHillFormula(atomList) {
       const counts = {};
@@ -2188,8 +2295,8 @@
       return { plainKey, prettyFormula, iupacThaiName, totalMass: totalMass.toFixed(2), count: atomList.length };
     }
 
-    let discoveredKnownSet = new Set(JSON.parse(localStorage.getItem('seiko_known_compounds_v46') || '[]'));
-    let savedCustomMolecules = JSON.parse(localStorage.getItem('seiko_saved_molecules_v46') || '[]');
+    let discoveredKnownSet = new Set(JSON.parse(localStorage.getItem('seiko_known_compounds_v47') || '[]'));
+    let savedCustomMolecules = JSON.parse(localStorage.getItem('seiko_saved_molecules_v47') || '[]');
 
     const workspace = document.getElementById('workspace');
     const fxCanvas = document.getElementById('fxCanvas');
@@ -2253,10 +2360,8 @@
 
       const info = formatHillFormula(atomList);
       const isMolecule = atomList.length > 1;
-      const knownInfo = isMolecule ? knownCompoundsDB[info.plainKey] : null;
       const singleEl = !isMolecule ? elementBySym[atomList[0]] : null;
 
-      // แสดงชื่อตามหลัก โมโน ได ไตร เตตระ... เสมอเมื่อมีตั้งแต่ 2 อะตอมขึ้นไป
       const displayName = isMolecule
         ? info.iupacThaiName
         : (singleEl ? singleEl.th : atomList[0]);
@@ -2381,10 +2486,10 @@
         const isNew = !discoveredKnownSet.has(info.plainKey);
         if (isNew) {
           discoveredKnownSet.add(info.plainKey);
-          localStorage.setItem('seiko_known_compounds_v46', JSON.stringify([...discoveredKnownSet]));
+          localStorage.setItem('seiko_known_compounds_v47', JSON.stringify([...discoveredKnownSet]));
           updateKnownCountUI();
         }
-        toast.querySelector('.tag').textContent = isNew ? '★ KNOWN COMPOUND DISCOVERED!' : 'KNOWN COMPOUND';
+        toast.querySelector('.tag').textContent = isNew ? '★ REAL COMPOUND DISCOVERED!' : 'REAL COMPOUND';
         toastTitle.textContent = `${info.prettyFormula} — ${known.name}`;
         toastDesc.textContent = `${known.desc} (${info.totalMass} g/mol)`;
       } else {
@@ -2398,10 +2503,10 @@
           plainKey: info.plainKey,
           prettyFormula: info.prettyFormula,
           atoms: [...atomList],
-          name: info.iupacThaiName
+          name: known ? known.name : info.iupacThaiName
         });
-        if (savedCustomMolecules.length > 30) savedCustomMolecules.pop();
-        localStorage.setItem('seiko_saved_molecules_v46', JSON.stringify(savedCustomMolecules));
+        if (savedCustomMolecules.length > 35) savedCustomMolecules.pop();
+        localStorage.setItem('seiko_saved_molecules_v47', JSON.stringify(savedCustomMolecules));
         document.getElementById('savedTabCount').textContent = savedCustomMolecules.length;
         if (currentTrayTab === 'saved') renderTray();
       }
@@ -2419,14 +2524,13 @@
     updateKnownCountUI();
 
     // ==========================================
-    // 6. แถบคลังธาตุ 118 ตัว (เลื่อนซ้าย-ขวาได้ไม่ลั่นเสกธาตุ!)
+    // 6. แถบคลังธาตุ 118 ตัว (เลื่อนลื่น ไม่ลั่นเสกธาตุ)
     // ==========================================
     const trayScroll = document.getElementById('trayScroll');
     const traySearchInput = document.getElementById('traySearchInput');
     let currentTrayTab = 'all118';
     const commonSymbols = ['H','C','N','O','F','Na','Mg','Al','Si','P','S','Cl','K','Ca','Ti','Fe','Cu','Zn','Ag','Au','Hg','Pb','U'];
 
-    // ตัวช่วยแยกแยะระหว่าง "ปัดเลื่อนแถบ (Scroll)" กับ "แตะเลือกธาตุ (Tap)"
     function attachTapOnlySpawn(itemEl, spawnCallback) {
       let startX = 0;
       let startY = 0;
@@ -2444,10 +2548,8 @@
         }
       });
 
-      itemEl.addEventListener('pointerup', (e) => {
-        if (!moved) {
-          spawnCallback();
-        }
+      itemEl.addEventListener('pointerup', () => {
+        if (!moved) spawnCallback();
       });
     }
 
@@ -2536,32 +2638,69 @@
       hintOverlay.style.display = 'block';
     });
 
+    // ==========================================
+    // 7. สมุดสารประกอบจริงทั้งหมด + ระบบค้นหา + เสกลงโต๊ะ
+    // ==========================================
     const bookModal = document.getElementById('bookModal');
     const recipeList = document.getElementById('recipeList');
+    const compoundSearchInput = document.getElementById('compoundSearchInput');
+
+    function renderCompoundBook() {
+      recipeList.innerHTML = '';
+      const q = compoundSearchInput.value.trim().toLowerCase();
+
+      const entries = Object.entries(knownCompoundsDB).filter(([plainKey, info]) => {
+        if (!q) return true;
+        return plainKey.toLowerCase().includes(q) ||
+               info.name.toLowerCase().includes(q) ||
+               info.desc.toLowerCase().includes(q);
+      });
+
+      if (entries.length === 0) {
+        recipeList.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px; font-size:0.82rem;">ไม่พบสารประกอบที่ค้นหา</div>`;
+        return;
+      }
+
+      entries.forEach(([plainKey, info]) => {
+        const unlocked = discoveredKnownSet.has(plainKey);
+        const prettyKey = plainKey.replace(/\d+/g, m => toSub(m));
+        const atomsArr = parseFormulaToAtoms(plainKey);
+
+        const row = document.createElement('div');
+        row.className = 'recipe-row' + (unlocked ? ' unlocked' : '');
+        row.innerHTML = `
+          <div style="flex:1; min-width:0;">
+            <strong style="color:${unlocked ? 'var(--accent)' : 'var(--text-primary)'}; font-family:'Courier New',monospace; font-size:0.86rem;">
+              ${prettyKey} — ${info.name} ${unlocked ? '★' : ''}
+            </strong>
+            <div style="font-size:0.72rem; color:var(--text-secondary); margin-top:3px; line-height:1.35;">
+              ${info.desc} (${atomsArr.length} อะตอม)
+            </div>
+          </div>
+          <button class="spawn-compound-btn" title="เสกสารนี้ลงโต๊ะทดลอง">+ เสกลงโต๊ะ</button>
+        `;
+
+        row.querySelector('.spawn-compound-btn').addEventListener('click', () => {
+          playSynthSound('merge');
+          bookModal.classList.remove('open');
+          const rect = workspace.getBoundingClientRect();
+          const spawnX = rect.width * (0.35 + Math.random() * 0.3);
+          const spawnY = rect.height * (0.35 + Math.random() * 0.3);
+          createMoleculeNode(atomsArr, spawnX, spawnY);
+          spawnShockwave(spawnX, spawnY);
+          announceMolecule(atomsArr);
+        });
+
+        recipeList.appendChild(row);
+      });
+    }
+
+    compoundSearchInput.addEventListener('input', renderCompoundBook);
 
     document.getElementById('bookBtn').addEventListener('click', () => {
       playSynthSound('pop');
-      recipeList.innerHTML = '';
-      Object.entries(knownCompoundsDB).forEach(([plainKey, info]) => {
-        const unlocked = discoveredKnownSet.has(plainKey);
-        const prettyKey = plainKey.replace(/\d+/g, m => toSub(m));
-        const row = document.createElement('div');
-        row.className = 'recipe-row' + (unlocked ? '' : ' locked');
-        row.innerHTML = `
-          <div>
-            <strong style="color:${unlocked ? 'var(--accent)' : 'var(--text-muted)'}; font-family:'Courier New',monospace;">
-              ${unlocked ? prettyKey + ' — ' + info.name : '??? (ยังไม่ค้นพบ)'}
-            </strong>
-            <div style="font-size:0.7rem; color:var(--text-secondary); margin-top:2px;">
-              ${unlocked ? info.desc : 'ลองผสมธาตุให้ตรงสูตรเคมีเพื่อปลดล็อก'}
-            </div>
-          </div>
-          <span style="font-family:'Courier New',monospace; color:var(--accent); font-size:0.74rem;">
-            ${unlocked ? prettyKey : 'LOCKED'}
-          </span>
-        `;
-        recipeList.appendChild(row);
-      });
+      compoundSearchInput.value = '';
+      renderCompoundBook();
       bookModal.classList.add('open');
     });
 
