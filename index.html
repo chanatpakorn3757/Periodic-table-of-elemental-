@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SEIKO // Interactive Periodic Table</title>
+  <title>SEIKO // Interactive Periodic Table v2.0</title>
   <style>
     :root {
       --bg-void: #03060c;
@@ -15,7 +15,6 @@
       --text-sub: #7dd3fc;
       --text-muted: #64748b;
 
-      /* เฉดสีน้ำเงิน-คราม สำหรับแยกประเภทธาตุแบบ Deep Focus */
       --cat-nonmetal: #38bdf8;
       --cat-noble: #818cf8;
       --cat-alkali: #0284c7;
@@ -25,7 +24,6 @@
       --cat-transition: #3b82f6;
       --cat-lanthanide: #a78bfa;
       --cat-actinide: #c084fc;
-      --cat-unknown: #475569;
     }
 
     * {
@@ -46,14 +44,13 @@
       gap: 14px;
     }
 
-    /* ส่วนหัว & ช่องค้นหา */
     header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: rgba(7, 17, 36, 0.75);
+      background: rgba(7, 17, 36, 0.78);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border-dim);
       padding: 12px 18px;
@@ -68,22 +65,29 @@
 
     .brand h1 {
       font-family: 'Courier New', monospace;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       letter-spacing: 0.08em;
       color: var(--text-main);
     }
 
     .brand span {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       color: var(--text-sub);
       opacity: 0.75;
     }
 
-    .search-box {
-      position: relative;
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       flex: 1;
-      max-width: 320px;
-      min-width: 200px;
+      justify-content: flex-end;
+      min-width: 240px;
+    }
+
+    .search-box {
+      flex: 1;
+      max-width: 280px;
     }
 
     .search-box input {
@@ -93,7 +97,7 @@
       color: var(--text-main);
       padding: 9px 14px;
       border-radius: 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
@@ -103,7 +107,24 @@
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
     }
 
-    /* แถบปุ่มกรองหมวดหมู่ */
+    .random-btn {
+      background: linear-gradient(180deg, #0e2447 0%, #071329 100%);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text-sub);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s, box-shadow 0.2s;
+    }
+
+    .random-btn:active {
+      transform: scale(0.95);
+    }
+
     .filter-bar {
       display: flex;
       gap: 8px;
@@ -141,7 +162,6 @@
       display: inline-block;
     }
 
-    /* พื้นที่ตารางธาตุ 18 คอลัมน์ (เลื่อนแนวนอนได้บนจอเล็ก) */
     .table-wrapper {
       width: 100%;
       overflow-x: auto;
@@ -174,7 +194,7 @@
     }
 
     .el-cell:hover, .el-cell:active {
-      transform: translateY(-2px) scale(1.05);
+      transform: translateY(-2px) scale(1.06);
       z-index: 5;
       background: #10254a;
       border-color: var(--el-color);
@@ -182,7 +202,7 @@
     }
 
     .el-cell.dimmed {
-      opacity: 0.18;
+      opacity: 0.16;
       transform: scale(0.96);
     }
 
@@ -221,145 +241,252 @@
       font-family: 'Courier New', monospace;
     }
 
-    /* หน้าต่าง Popup รายละเอียดธาตุ */
+    /* =========================================
+       POPUP & HOLOGRAM ANIMATION
+       ========================================= */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 5, 10, 0.78);
-      backdrop-filter: blur(6px);
+      background: rgba(2, 5, 10, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       z-index: 50;
-      display: none;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
     }
 
     .modal-backdrop.open {
-      display: flex;
-      animation: fadeIn 0.18s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
+      opacity: 1;
+      pointer-events: auto;
     }
 
     .modal-card {
-      background: linear-gradient(160deg, #0b1b38 0%, #050c1a 100%);
-      border: 1px solid var(--border-glow);
-      border-radius: 20px;
+      background: linear-gradient(165deg, #0b1c3b 0%, #040a17 100%);
+      border: 1px solid var(--modal-color, #38bdf8);
+      border-radius: 22px;
       width: 100%;
-      max-width: 440px;
-      padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(2, 132, 199, 0.2);
+      max-width: 500px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(2, 132, 199, 0.22);
       position: relative;
+      overflow: hidden;
+      transform: scale(0.86) translateY(24px);
+      opacity: 0;
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+    }
+
+    /* เส้นแสงสแกนโฮโลแกรมเวลาเปิดการ์ด */
+    .scanline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--modal-color, #38bdf8), transparent);
+      box-shadow: 0 0 15px var(--modal-color, #38bdf8);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .modal-card.scanning .scanline {
+      animation: holoScan 0.65s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+
+    @keyframes holoScan {
+      0% { top: 0%; opacity: 0.95; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .modal-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .nav-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-btn, .close-btn {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--text-main);
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
     }
 
     .close-btn {
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid var(--border-dim);
-      color: var(--text-main);
       width: 34px;
-      height: 34px;
+      padding: 0;
       border-radius: 50%;
-      font-size: 1.1rem;
+    }
+
+    .nav-btn:active, .close-btn:active {
+      transform: scale(0.92);
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    /* พื้นที่แสดงโมเดลอะตอม + ข้อมูลหัวการ์ด */
+    .atom-showcase {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(3, 7, 16, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .atom-canvas-wrap {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
     }
 
-    .modal-header {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      margin-bottom: 18px;
+    #atomCanvas {
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
     }
 
-    .big-symbol-box {
-      width: 82px;
-      height: 82px;
-      border-radius: 16px;
-      background: #061024;
-      border: 2px solid var(--modal-color, #38bdf8);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.18);
-    }
-
-    .big-symbol-box .num {
-      font-size: 0.85rem;
+    .atom-hint {
+      position: absolute;
+      bottom: 2px;
+      font-size: 0.6rem;
       color: var(--text-sub);
+      opacity: 0.65;
+      pointer-events: none;
       font-family: 'Courier New', monospace;
     }
 
-    .big-symbol-box .sym {
-      font-size: 2.2rem;
-      font-weight: 800;
-      color: #fff;
-      line-height: 1.1;
+    .modal-title {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .atomic-badge {
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: var(--modal-color, #38bdf8);
+      font-weight: bold;
     }
 
     .modal-title h2 {
       font-size: 1.45rem;
       color: #fff;
+      line-height: 1.15;
+      margin-top: 2px;
     }
 
     .modal-title .th-name {
-      font-size: 1rem;
+      font-size: 0.98rem;
       color: var(--text-sub);
       margin-top: 2px;
     }
 
     .badge-cat {
       display: inline-block;
-      margin-top: 6px;
+      margin-top: 8px;
       padding: 3px 10px;
       border-radius: 12px;
       font-size: 0.72rem;
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(56, 189, 248, 0.12);
       border: 1px solid var(--modal-color, #38bdf8);
       color: var(--text-main);
     }
 
     .info-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 16px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .info-item {
       background: rgba(3, 8, 18, 0.65);
       border: 1px solid rgba(56, 189, 248, 0.12);
-      padding: 10px 12px;
-      border-radius: 12px;
+      padding: 8px 10px;
+      border-radius: 11px;
     }
 
     .info-item label {
       display: block;
-      font-size: 0.7rem;
+      font-size: 0.65rem;
       color: var(--text-muted);
       margin-bottom: 3px;
     }
 
     .info-item span {
-      font-size: 0.95rem;
+      font-size: 0.85rem;
       font-weight: 600;
       color: var(--text-main);
       font-family: 'Courier New', monospace;
     }
 
+    .shells-bar {
+      background: rgba(3, 8, 18, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.12);
+      padding: 8px 12px;
+      border-radius: 11px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+
+    .shells-bar label {
+      color: var(--text-muted);
+    }
+
+    .shells-bar span {
+      font-family: 'Courier New', monospace;
+      color: var(--text-sub);
+      font-weight: bold;
+      letter-spacing: 0.05em;
+    }
+
     .fact-box {
       background: rgba(14, 116, 144, 0.12);
       border-left: 3px solid var(--modal-color, #38bdf8);
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 0 12px 12px 0;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       line-height: 1.5;
       color: #cbd5e1;
+    }
+
+    @media (max-width: 460px) {
+      .atom-showcase {
+        flex-direction: column;
+        text-align: center;
+      }
+      .info-grid {
+        grid-template-columns: 1fr 1fr;
+      }
     }
   </style>
 </head>
@@ -368,10 +495,13 @@
   <header>
     <div class="brand">
       <h1>SEIKO // PERIODIC TABLE</h1>
-      <span>118 ELEMENTS</span>
+      <span>ATOM SIMULATOR v2.0</span>
     </div>
-    <div class="search-box">
-      <input type="text" id="searchInput" placeholder="ค้นหาธาตุ เช่น Au, ทองคำ, 79..." autocomplete="off" />
+    <div class="header-actions">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="ค้นหาธาตุ เช่น Au, ทองคำ, 79..." autocomplete="off" />
+      </div>
+      <button class="random-btn" id="randomBtn" title="สุ่มดูธาตุ">🎲 สุ่มธาตุ</button>
     </div>
   </header>
 
@@ -381,31 +511,52 @@
     <div class="periodic-grid" id="periodicGrid"></div>
   </div>
 
-  <!-- หน้าต่างแสดงข้อมูลธาตุ -->
+  <!-- หน้าต่าง Popup โมเดลอะตอม & รายละเอียดธาตุ -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal-card" id="modalCard">
-      <button class="close-btn" id="closeModal">✕</button>
-      <div class="modal-header">
-        <div class="big-symbol-box">
-          <span class="num" id="mNum">1</span>
-          <span class="sym" id="mSym">H</span>
+      <div class="scanline"></div>
+
+      <div class="modal-top-bar">
+        <div class="nav-group">
+          <button class="nav-btn" id="prevElBtn" title="ธาตุก่อนหน้า">◀ PREV</button>
+          <button class="nav-btn" id="nextElBtn" title="ธาตุถัดไป">NEXT ▶</button>
+        </div>
+        <button class="close-btn" id="closeModal">✕</button>
+      </div>
+
+      <div class="atom-showcase">
+        <div class="atom-canvas-wrap" id="atomWrap" title="แตะเพื่อเร่งความเร็ววงโคจรอิเล็กตรอน">
+          <canvas id="atomCanvas" width="312" height="312"></canvas>
+          <span class="atom-hint" id="atomHint">TAP TO BOOST</span>
         </div>
         <div class="modal-title">
+          <div class="atomic-badge" id="mAtomicBadge">#01 // H</div>
           <h2 id="mEn">Hydrogen</h2>
           <div class="th-name" id="mTh">ไฮโดรเจน</div>
           <span class="badge-cat" id="mCat">อโลหะ</span>
         </div>
       </div>
+
       <div class="info-grid">
         <div class="info-item">
-          <label>มวลอะตอม (Atomic Mass)</label>
+          <label>มวลอะตอม</label>
           <span id="mMass">1.008</span>
         </div>
         <div class="info-item">
-          <label>คาบ / หมู่ (Period / Group)</label>
-          <span id="mPos">1 / 1</span>
+          <label>ตำแหน่ง</label>
+          <span id="mPos">คาบ 1 / หมู่ 1</span>
+        </div>
+        <div class="info-item">
+          <label>สถานะ (25°C)</label>
+          <span id="mState">ก๊าซ (Gas)</span>
         </div>
       </div>
+
+      <div class="shells-bar">
+        <label>การจัดเรียงอิเล็กตรอน (Shells)</label>
+        <span id="mShells">1</span>
+      </div>
+
       <div class="fact-box" id="mFact">
         รายละเอียดและประโยชน์ของธาตุ
       </div>
@@ -413,9 +564,11 @@
   </div>
 
   <script>
-    // เสียงคลิกเบาๆ เวลาแตะธาตุ
+    // ==========================================
+    // 1. ระบบเสียงสังเคราะห์ (Web Audio API)
+    // ==========================================
     let audioCtx = null;
-    function playTapSound(freq = 520) {
+    function playTapSound(freq = 520, duration = 0.045) {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
@@ -423,16 +576,18 @@
       const gain = audioCtx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(140, now + 0.04);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.frequency.exponentialRampToValueAtTime(140, now + duration);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.045);
+      osc.stop(now + duration + 0.01);
     }
 
-    // หมวดหมู่ธาตุและโทนสีน้ำเงิน-คราม
+    // ==========================================
+    // 2. ข้อมูลหมวดหมู่ & ธาตุทั้ง 118 ธาตุ
+    // ==========================================
     const categories = {
       all:        { label: 'ทั้งหมด', color: '#38bdf8' },
       nonmetal:   { label: 'อโลหะ', color: '#38bdf8' },
@@ -446,7 +601,6 @@
       actinide:   { label: 'แอกทิไนด์', color: '#c084fc' }
     };
 
-    // ข้อมูลธาตุทั้ง 118 ธาตุ: [เลขอะตอม, สัญลักษณ์, อังกฤษ, ไทย, มวลอะตอม, หมวดหมู่, คอลัมน์(x), แถว(y), เกร็ดความรู้]
     const elementsData = [
       [1,"H","Hydrogen","ไฮโดรเจน","1.008","nonmetal",1,1,"ธาตุที่เบาที่สุดและมีมากที่สุดในเอกภพ เป็นเชื้อเพลิงหลักของดวงอาทิตย์และดาวฤกษ์"],
       [2,"He","Helium","ฮีเลียม","4.0026","noble",18,1,"ก๊าซเฉื่อยที่เบากว่าอากาศ ใช้บรรจุลูกโป่งและใช้หล่อเย็นแม่เหล็กในเครื่อง MRI"],
@@ -568,16 +722,144 @@
       [118,"Og","Oganesson","โอกาเนสซอน","294","noble",18,7,"ธาตุตัวสุดท้ายในตารางธาตุปัจจุบัน (เลขอะตอม 118) หนักที่สุดและสังเคราะห์ได้ยากที่สุด"]
     ];
 
+    // ==========================================
+    // 3. คำนวณการจัดเรียงอิเล็กตรอนแต่ละชั้น (Electron Shells)
+    // ==========================================
+    function getElectronShells(Z) {
+      // Aufbau subshells: [shellIndex (0=K, 1=L...), maxElectrons]
+      const orbitals = [
+        [0,2], [1,2], [1,6], [2,2], [2,6], [3,2], [2,10], [3,6],
+        [4,2], [3,10], [4,6], [5,2], [3,14], [4,10], [5,6], [6,2],
+        [4,14], [5,10], [6,6]
+      ];
+      let shells = [0, 0, 0, 0, 0, 0, 0];
+      let rem = Z;
+      for (const [sIdx, cap] of orbitals) {
+        if (rem <= 0) break;
+        const fill = Math.min(rem, cap);
+        shells[sIdx] += fill;
+        rem -= fill;
+      }
+      // ข้อยกเว้นการจัดเรียงอิเล็กตรอนที่สำคัญ (เช่น Cr, Cu, Ag, Au)
+      const exceptions = {
+        24: [2,8,13,1], 29: [2,8,18,1], 41: [2,8,18,12,1], 42: [2,8,18,13,1],
+        44: [2,8,18,15,1], 45: [2,8,18,16,1], 46: [2,8,18,18], 47: [2,8,18,18,1],
+        78: [2,8,18,32,17,1], 79: [2,8,18,32,18,1]
+      };
+      if (exceptions[Z]) return exceptions[Z];
+      return shells.filter(n => n > 0);
+    }
+
+    function getElementState(Z, cat) {
+      if (Z === 35 || Z === 80) return 'ของเหลว (Liquid)';
+      if (cat === 'noble' || [1, 7, 8, 9, 17].includes(Z)) return 'ก๊าซ (Gas)';
+      if (Z >= 104) return 'สังเคราะห์ (Synthetic)';
+      return 'ของแข็ง (Solid)';
+    }
+
+    // ==========================================
+    // 4. ระบบวาดโมเดลอะตอมเคลื่อนไหว (Bohr Atom Canvas)
+    // ==========================================
+    const atomCanvas = document.getElementById('atomCanvas');
+    const actx = atomCanvas.getContext('2d');
+    const atomWrap = document.getElementById('atomWrap');
+    const atomHint = document.getElementById('atomHint');
+
+    let atomAnimId = null;
+    let currentShells = [1];
+    let currentAtomColor = '#38bdf8';
+    let currentAtomicNum = 1;
+    let atomAngle = 0;
+    let speedMultiplier = 1;
+
+    atomWrap.addEventListener('click', () => {
+      playTapSound(680);
+      speedMultiplier = speedMultiplier === 1 ? 3.5 : (speedMultiplier === 3.5 ? 0 : 1);
+      atomHint.textContent = speedMultiplier === 3.5 ? 'SPEED: TURBO' : (speedMultiplier === 0 ? 'PAUSED' : 'TAP TO BOOST');
+    });
+
+    function startAtomAnimation() {
+      if (atomAnimId) cancelAnimationFrame(atomAnimId);
+
+      function drawAtom() {
+        const w = atomCanvas.width;
+        const h = atomCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+
+        actx.clearRect(0, 0, w, h);
+
+        // วงรัศมีวงโคจร
+        const numShells = currentShells.length;
+        const minR = 32;
+        const maxR = (w / 2) - 14;
+        const stepR = numShells > 1 ? (maxR - minR) / (numShells - 1) : 0;
+
+        // วาดเส้นวงโคจรแต่ละชั้น
+        for (let s = 0; s < numShells; s++) {
+          const r = numShells === 1 ? 65 : minR + s * stepR;
+          actx.beginPath();
+          actx.arc(cx, cy, r, 0, Math.PI * 2);
+          actx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+          actx.lineWidth = 1.5;
+          actx.stroke();
+
+          // วาดอิเล็กตรอนที่วิ่งบนวงโคจร
+          const eCount = currentShells[s];
+          const dir = s % 2 === 0 ? 1 : -1;
+          const shellSpeed = (0.016 - s * 0.0015) * dir;
+
+          for (let e = 0; e < eCount; e++) {
+            const theta = (e / eCount) * Math.PI * 2 + atomAngle * shellSpeed * 60;
+            const ex = cx + Math.cos(theta) * r;
+            const ey = cy + Math.sin(theta) * r;
+
+            // แสงเรืองรอบอิเล็กตรอน
+            actx.beginPath();
+            actx.arc(ex, ey, 4.5, 0, Math.PI * 2);
+            actx.fillStyle = currentAtomColor;
+            actx.shadowColor = currentAtomColor;
+            actx.shadowBlur = 8;
+            actx.fill();
+            actx.shadowBlur = 0;
+          }
+        }
+
+        // วาดนิวเคลียสตรงกลาง
+        const nucGrad = actx.createRadialGradient(cx, cy, 2, cx, cy, 22);
+        nucGrad.addColorStop(0, '#ffffff');
+        nucGrad.addColorStop(0.45, currentAtomColor);
+        nucGrad.addColorStop(1, 'rgba(3, 6, 12, 0)');
+
+        actx.beginPath();
+        actx.arc(cx, cy, 22, 0, Math.PI * 2);
+        actx.fillStyle = nucGrad;
+        actx.fill();
+
+        // ตัวเลขโปรตอนในนิวเคลียส
+        actx.fillStyle = '#03060c';
+        actx.font = 'bold 14px "Courier New", monospace';
+        actx.textAlign = 'center';
+        actx.textBaseline = 'middle';
+        actx.fillText(`${currentAtomicNum}+`, cx, cy);
+
+        atomAngle += 0.016 * speedMultiplier;
+        atomAnimId = requestAnimationFrame(drawAtom);
+      }
+      drawAtom();
+    }
+
+    // ==========================================
+    // 5. สร้างตารางธาตุ & ระบบค้นหา/กรอง
+    // ==========================================
     const filterBar = document.getElementById('filterBar');
     const periodicGrid = document.getElementById('periodicGrid');
     const searchInput = document.getElementById('searchInput');
     let currentFilter = 'all';
 
-    // สร้างปุ่มกรองหมวดหมู่
     Object.entries(categories).forEach(([key, info]) => {
       const btn = document.createElement('button');
       btn.className = 'filter-btn' + (key === 'all' ? ' active' : '');
-      btn.dataset.cat = key;
       btn.innerHTML = `<span class="dot" style="background:${info.color}"></span>${info.label}`;
       btn.addEventListener('click', () => {
         playTapSound(420);
@@ -589,25 +871,20 @@
       filterBar.appendChild(btn);
     });
 
-    // ป้ายบอกตำแหน่ง Lanthanide & Actinide ในตารางหลัก
-    const laPlaceholder = document.createElement('div');
-    laPlaceholder.className = 'series-label';
-    laPlaceholder.style.gridColumn = 3;
-    laPlaceholder.style.gridRow = 6;
-    laPlaceholder.textContent = '57-71';
-    periodicGrid.appendChild(laPlaceholder);
+    const addPlaceholder = (col, row, text) => {
+      const div = document.createElement('div');
+      div.className = 'series-label';
+      div.style.gridColumn = col;
+      div.style.gridRow = row;
+      div.textContent = text;
+      periodicGrid.appendChild(div);
+    };
+    addPlaceholder(3, 6, '57-71');
+    addPlaceholder(3, 7, '89-103');
 
-    const acPlaceholder = document.createElement('div');
-    acPlaceholder.className = 'series-label';
-    acPlaceholder.style.gridColumn = 3;
-    acPlaceholder.style.gridRow = 7;
-    acPlaceholder.textContent = '89-103';
-    periodicGrid.appendChild(acPlaceholder);
-
-    // สร้างช่องธาตุทั้ง 118 ช่อง
     const cellElements = [];
-    elementsData.forEach(el => {
-      const [num, sym, en, th, mass, cat, col, row, fact] = el;
+    elementsData.forEach((el, idx) => {
+      const [num, sym, en, th, , cat, col, row] = el;
       const color = categories[cat]?.color || '#38bdf8';
 
       const cell = document.createElement('div');
@@ -622,15 +899,14 @@
       `;
 
       cell.addEventListener('click', () => {
-        playTapSound(580);
-        openModal(el, color);
+        playTapSound(560);
+        openModalByIndex(idx);
       });
 
       periodicGrid.appendChild(cell);
       cellElements.push({ cell, el });
     });
 
-    // ฟังก์ชันค้นหาและกรองหมวดหมู่
     function applyFilterAndSearch() {
       const q = searchInput.value.trim().toLowerCase();
       cellElements.forEach(({ cell, el }) => {
@@ -642,49 +918,96 @@
           en.toLowerCase().includes(q) ||
           th.includes(q);
 
-        if (matchCat && matchSearch) {
-          cell.classList.remove('dimmed');
-        } else {
-          cell.classList.add('dimmed');
-        }
+        cell.classList.toggle('dimmed', !(matchCat && matchSearch));
       });
     }
-
     searchInput.addEventListener('input', applyFilterAndSearch);
 
-    // ควบคุม Popup รายละเอียดธาตุ
+    // ==========================================
+    // 6. ควบคุม Popup Animation & การเปลี่ยนธาตุ
+    // ==========================================
     const modalBackdrop = document.getElementById('modalBackdrop');
     const modalCard = document.getElementById('modalCard');
-    const closeModal = document.getElementById('closeModal');
+    let activeIndex = 0;
 
-    function openModal(el, color) {
+    // อนิเมชันวิ่งตัวเลขมวลอะตอมแบบ Sci-Fi
+    function scrambleValue(elNode, finalStr) {
+      let frame = 0;
+      const maxFrames = 12;
+      const timer = setInterval(() => {
+        frame++;
+        if (frame >= maxFrames) {
+          elNode.textContent = finalStr;
+          clearInterval(timer);
+        } else {
+          elNode.textContent = (Math.random() * 250).toFixed(2);
+        }
+      }, 24);
+    }
+
+    function openModalByIndex(idx) {
+      activeIndex = (idx + elementsData.length) % elementsData.length;
+      const el = elementsData[activeIndex];
       const [num, sym, en, th, mass, cat, col, row, fact] = el;
+      const color = categories[cat]?.color || '#38bdf8';
+
+      // รีเซ็ตเส้นแสง Scanline ทุกครั้งที่เปิดหรือเปลี่ยนธาตุ
+      modalCard.classList.remove('scanning');
+      void modalCard.offsetWidth; // trigger reflow
+      modalCard.classList.add('scanning');
+
       modalCard.style.setProperty('--modal-color', color);
-      document.getElementById('mNum').textContent = num;
-      document.getElementById('mSym').textContent = sym;
+      document.getElementById('mAtomicBadge').textContent = `#${String(num).padStart(2, '0')} // ${sym}`;
       document.getElementById('mEn').textContent = en;
       document.getElementById('mTh').textContent = th;
       document.getElementById('mCat').textContent = categories[cat]?.label || cat;
-      document.getElementById('mMass').textContent = mass;
 
-      // คำนวณคาบและหมู่แสดงผล
+      scrambleValue(document.getElementById('mMass'), mass);
+
       const period = row > 7 ? (row - 3) : row;
       const group = row > 7 ? 'f-block' : col;
       document.getElementById('mPos').textContent = `คาบ ${period} / หมู่ ${group}`;
+      document.getElementById('mState').textContent = getElementState(num, cat);
       document.getElementById('mFact').textContent = fact;
 
+      // อัปเดตข้อมูลโมเดลอะตอม
+      currentAtomicNum = num;
+      currentAtomColor = color;
+      currentShells = getElectronShells(num);
+      document.getElementById('mShells').textContent = currentShells.join(' · ');
+
       modalBackdrop.classList.add('open');
+      startAtomAnimation();
     }
 
-    closeModal.addEventListener('click', () => {
-      playTapSound(350);
-      modalBackdrop.classList.remove('open');
+    document.getElementById('randomBtn').addEventListener('click', () => {
+      playTapSound(640);
+      const randIdx = Math.floor(Math.random() * elementsData.length);
+      openModalByIndex(randIdx);
     });
 
-    modalBackdrop.addEventListener('click', (e) => {
-      if (e.target === modalBackdrop) {
-        modalBackdrop.classList.remove('open');
+    document.getElementById('prevElBtn').addEventListener('click', () => {
+      playTapSound(460);
+      openModalByIndex(activeIndex - 1);
+    });
+
+    document.getElementById('nextElBtn').addEventListener('click', () => {
+      playTapSound(520);
+      openModalByIndex(activeIndex + 1);
+    });
+
+    function closePopup() {
+      playTapSound(340);
+      modalBackdrop.classList.remove('open');
+      if (atomAnimId) {
+        cancelAnimationFrame(atomAnimId);
+        atomAnimId = null;
       }
+    }
+
+    document.getElementById('closeModal').addEventListener('click', closePopup);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closePopup();
     });
   </script>
 </body>
